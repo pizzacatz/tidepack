@@ -1266,7 +1266,7 @@ body:not(.labels) .caption.guide {
   filter: blur(0.5cqw);
 }
 .track .jumper {
-  z-index: 22;
+  z-index: 23;
   filter: drop-shadow(0 1px 0 var(--outline))
     drop-shadow(0 -1px 0 var(--outline)) drop-shadow(1px 0 0 var(--outline))
     drop-shadow(-1px 0 0 var(--outline)) drop-shadow(0 4px 3px #55250e50);
@@ -1285,9 +1285,15 @@ body:not(.labels) .caption.guide {
 .track .finish:is(:hover, :focus-visible) {
   z-index: 20;
 }
-/* Tall passenger stacks stay above the pyramid, while clicks pass through. */
+/* Keep the space hit area fixed while riders pass above every board piece. */
 .track .spot {
   z-index: 2;
+}
+.track .spot:has(.animal) {
+  z-index: 21;
+}
+.track .spot.outlinedStack {
+  z-index: 22;
 }
 .track .popupTile {
   z-index: 25;
@@ -2259,4 +2265,31 @@ dialog.showdown {
     top: calc(100% + 13px);
     font-size: 12px;
   }
+}
+.stackFrame {
+  position: absolute;
+  bottom: calc(50% - 4.5cqw);
+  left: 50%;
+  translate: -50% 0;
+  width: 9cqw;
+  box-sizing: border-box;
+  border: clamp(2px, 0.42cqw, 4px) solid;
+  border-radius: 2.5cqw;
+  box-shadow:
+    0 0 0 1px #27170cc9,
+    inset 0 0 0 1px #27170c99,
+    0 2px 6px #31160460;
+  pointer-events: none;
+  opacity: 0;
+  transition: transform var(--spread-time, 0ms) ease;
+}
+.spread .stackFrame {
+  transform: translateX(var(--spread));
+}
+.track:not(.hopping) .spot:is(.outlinedStack, :focus-visible) .stackFrame {
+  opacity: 1;
+}
+.paying .stackFrame,
+.opening .stackFrame {
+  visibility: hidden;
 }

@@ -1068,7 +1068,24 @@ function markOverlaps() {
       }
     }
   }
-  if (!clusters.length) return;
+  // The frame follows the stack, while the space stays clickable in place.
+  for (const s of stacks) {
+    const frame = document.createElement("span");
+    frame.className = "stackFrame";
+    frame.setAttribute("aria-hidden", "true");
+    frame.style.borderColor = palette[s.ids.at(-1)][0];
+    frame.style.height =
+      camelWidth + stackLift(s.ids.length - 1) + 0.65 + "cqw";
+    s.spot.append(frame);
+    s.frame = frame;
+  }
+  let hovered;
+  function outline(s) {
+    if (hovered === s) return;
+    hovered?.spot.classList.remove("outlinedStack");
+    hovered = s;
+    s?.spot.classList.add("outlinedStack");
+  }
   let pinned = null,
     active = null;
   function show(next) {
@@ -1086,7 +1103,25 @@ function markOverlaps() {
     show(pinned);
   }
   board.addEventListener("pointermove", (e) => {
-    if (e.pointerType === "touch" || pinned || busy) return;
+    if (e.pointerType === "touch" || busy) return;
+    const base = stacks.find((s) => s.spot.contains(e.target));
+    const hit =
+      (!active ? base : undefined) ??
+      stacks.find((s) => s.marker?.contains(e.target)) ??
+      stacks
+        .slice()
+        .reverse()
+        .find((s) => {
+          const r = s.frame.getBoundingClientRect();
+          return (
+            e.clientX >= r.left &&
+            e.clientX <= r.right &&
+            e.clientY >= r.top &&
+            e.clientY <= r.bottom
+          );
+        });
+    outline(hit ?? base);
+    if (pinned || !clusters.length) return;
     const box = board.getBoundingClientRect(),
       x = ((e.clientX - box.left) * 514) / box.width,
       y = ((e.clientY - box.top) * 600) / box.height;
@@ -1105,7 +1140,10 @@ function markOverlaps() {
       ),
     );
   });
-  board.addEventListener("pointerleave", () => show(pinned));
+  board.addEventListener("pointerleave", () => {
+    outline(null);
+    show(pinned);
+  });
   board.addEventListener("pointerdown", (e) => {
     if (pinned && !e.target.closest(".paintedStack")) pin(pinned);
   });
@@ -1331,7 +1369,7 @@ async function payLeg(a) {
   const counters = seats.map((s) => s.querySelector(".money b"));
   counters.forEach((b, i) => (b.textContent = balances[i]));
   // A room started on a previous Worker may only have net amounts.
-  const stages = a.stages ?? [
+  const stages = a.stages?.filter(({ kind }) => a.order.indexOf(kind) < 2) ?? [
     {
       kind: "total",
       payments: a.rows
@@ -1339,6 +1377,15 @@ async function payLeg(a) {
         .filter(([, v]) => v),
     },
   ];
+  // The receipt already caps losses at zero. Combine them for display only.
+  if (a.stages) {
+    const losses = new Map();
+    for (const { kind, payments } of a.stages) {
+      if (a.order.indexOf(kind) < 2) continue;
+      for (const [i, v] of payments) losses.set(i, (losses.get(i) ?? 0) + v);
+    }
+    stages.push({ kind: "losses", payments: [...losses] });
+  }
   const banner = document.createElement("div");
   banner.className = "boardBanner legBanner";
   banner.innerHTML = `<strong>Leg ${a.leg} is over</strong><span>1st · ${colors[a.order[0]]}</span><span>2nd · ${colors[a.order[1]]}</span><div role="status">Counting the tickets…</div><button>Skip</button>`;
@@ -1371,12 +1418,13 @@ async function payLeg(a) {
     tag.className = "delta" + (delta < 0 ? " loss" : "");
     tag.textContent = money(delta);
     pile.prepend(tag);
-    status.textContent =
-      title +
-      " · " +
-      names[i] +
-      " " +
-      (delta ? money(delta) : "has no coins left");
+    if (title)
+      status.textContent =
+        title +
+        " · " +
+        names[i] +
+        " " +
+        (delta ? money(delta) : "has no coins left");
     try {
       if (!speed || !delta) {
         balances[i] += delta;
@@ -1423,7 +1471,7 @@ async function payLeg(a) {
               [{ transform: "scale(1.4)" }, { transform: "none" }],
               { duration: 260 / rate },
             );
-            if (!j) chime(delta > 0 ? 780 : 290);
+            if (!j && title) chime(delta > 0 ? 780 : 290);
           } finally {
             coin.remove();
           }
@@ -1435,26 +1483,30 @@ async function payLeg(a) {
       seat.classList.remove("collecting");
     }
   }
-  let spotlight;
+  const clearSpotlights = () =>
+    track.querySelectorAll(".scoringCamel").forEach((el) => el.remove());
   try {
     await wait(1250);
     for (const { kind, payments } of stages) {
       if (skipped) break;
       const rank = a.order.indexOf(kind);
+      const losses = kind === "losses";
       const title =
         rank < 0
           ? {
               rolls: "Pyramid tickets",
               bonus: "Partnerships",
               total: "Leg total",
+              losses: "Losing bets",
             }[kind]
           : ["1st", "2nd", "3rd", "4th", "5th"][rank] + " · " + colors[kind];
       status.textContent = title + (payments.length ? "" : " · No bets");
-      if (rank >= 0) {
-        const original = $("#camel" + kind);
+      const camels = losses ? a.order.slice(2) : rank >= 0 ? [kind] : [];
+      for (const c of camels) {
+        const original = $("#camel" + c);
         const bounds = original.getBoundingClientRect(),
           area = track.getBoundingClientRect();
-        spotlight = original.cloneNode(true);
+        const spotlight = original.cloneNode(true);
         spotlight.removeAttribute("id");
         spotlight.classList.add("scoringCamel");
         Object.assign(spotlight.style, {
@@ -1475,12 +1527,20 @@ async function payLeg(a) {
             { duration: 520 / rate, iterations: 2 },
           );
       }
-      await wait(rank < 0 ? 580 : 1140);
-      for (const [i, delta] of payments) {
-        if (skipped) break;
-        await transfer(i, delta, title);
-      }
-      spotlight?.remove();
+      await wait(camels.length ? 1140 : 580);
+      if (losses && !skipped) {
+        const total = payments.reduce((sum, [, v]) => sum - v, 0);
+        if (total) {
+          status.textContent = "Losing bets · E£" + total + " back to the bank";
+          if (speed) chime(290);
+        }
+        await Promise.all(payments.map(([i, v]) => transfer(i, v)));
+      } else
+        for (const [i, delta] of payments) {
+          if (skipped) break;
+          await transfer(i, delta, title);
+        }
+      clearSpotlights();
     }
     if (!skipped) {
       status.textContent = state.over
@@ -1490,7 +1550,7 @@ async function payLeg(a) {
     }
   } finally {
     document.removeEventListener("visibilitychange", onHide);
-    spotlight?.remove();
+    clearSpotlights();
     banner.remove();
     shade.remove();
     document.body.classList.remove("paying");
