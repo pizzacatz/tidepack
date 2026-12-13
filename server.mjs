@@ -196,9 +196,50 @@ export class Tables extends DurableObject {
     }
     const v = this.read(id);
     if (!v) return ws.close(4001, "Expired");
-    if (m?.revision !== v.revision || !Array.isArray(m.args)) return;
+    if (!Array.isArray(m?.args)) return;
+    if (
+      m.args[0] === "signal" &&
+      Number.isInteger(m.args[1]) &&
+      m.args[1] >= 0 &&
+      m.args[1] <= 19
+    ) {
+      if (now - (a.signal || 0) < 2500) return;
+      a.signal = now;
+      ws.serializeAttachment(a);
+      for (const peer of this.ctx.getWebSockets(id))
+        if (peer.readyState === 1)
+          peer.send(JSON.stringify({ signal: m.args[1], actor: me }));
+      return;
+    }
+    if (m.revision !== v.revision) {
+      ws.send(JSON.stringify({ error: "Table changed. Choose again." }));
+      this.broadcast(id, v);
+      return;
+    }
     const [type, c, d] = m.args;
-    if (!v.state) {
+    if (
+      !v.state &&
+      me === 0 &&
+      type === "vacate" &&
+      Number.isInteger(c) &&
+      c > 0 &&
+      c < v.names.length
+    ) {
+      const peers = this.ctx
+        .getWebSockets(id)
+        .filter((w) => w.readyState === 1);
+      if (peers.some((w) => w.deserializeAttachment().me === c)) {
+        ws.send(JSON.stringify({ error: "That player is back online." }));
+        return;
+      }
+      v.names.splice(c, 1);
+      v.keys.splice(c, 1);
+      for (const client of peers) {
+        const info = client.deserializeAttachment();
+        if (info.me > c)
+          client.serializeAttachment({ ...info, me: info.me - 1 });
+      }
+    } else if (!v.state) {
       if (
         me !== 0 ||
         type !== "start" ||
@@ -208,7 +249,15 @@ export class Tables extends DurableObject {
       )
         return;
       v.state = engine.start(v.names, c);
-    } else if (!engine.play(v.state, me, type, c, d)) return;
+    } else if (type === "rematch" && v.state.over) {
+      const votes = (v.state.votes ??= []);
+      if (!votes.includes(me)) votes.push(me);
+      if (votes.length === v.names.length)
+        v.state = engine.start(v.names, v.state.turn);
+    } else if (!engine.play(v.state, me, type, c, d)) {
+      ws.send(JSON.stringify({ error: "Move unavailable. Choose again." }));
+      return;
+    }
     v.revision++;
     this.save(id, v);
     this.broadcast(id, v);

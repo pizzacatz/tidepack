@@ -63,6 +63,7 @@ function move(s, c, n) {
   let x = pos(c),
     group = b[x].splice(b[x].indexOf(c)),
     dir = c < 5 ? 1 : -1;
+  const from = x;
   x += dir * n;
   let owner = s.players.find((p) => p.tile?.x === x),
     delta = owner?.tile.d || 0;
@@ -70,13 +71,34 @@ function move(s, c, n) {
     owner.cash++;
     x += dir * delta;
   }
+  s.flight = {
+    from,
+    via: from + dir * n,
+    to: x,
+    group,
+    n,
+    delta,
+    owner: s.players.indexOf(owner),
+  };
   let pile = (b[x] ??= []);
   if (delta < 0) pile.unshift(...group);
   else pile.push(...group);
   s.log.unshift(
-    colors[c] +
+    s.players[s.turn].name +
       " rolled " +
+      colors[c] +
+      " " +
       n +
+      (group.length > 1
+        ? " carrying " +
+          group
+            .slice(1)
+            .map((k) => colors[k])
+            .join(", ")
+        : "") +
+      " · " +
+      from +
+      (owner ? " → " + (x - dir * delta) : "") +
       " → " +
       x +
       (owner ? " · " + owner.name + " +1 EP" : ""),
@@ -91,11 +113,25 @@ function settle(s, end) {
       c === 5 ? 1 : c === r[0] ? v : c === r[1] ? 1 : -1,
     ),
   );
+  const receipt = { leg: s.leg, order: r, rows: [], reveals: [] };
+  (s.receipts ??= []).unshift(receipt);
   ps.forEach((p, i) => {
     let gain =
       values[i].reduce((a, b) => a + b, 0) +
       Math.max(0, ...(values[p.partner] || []));
+    const rolls = p.tickets.filter(([c]) => c === 5).length,
+      bonus = Math.max(0, ...(values[p.partner] || [])),
+      before = p.cash;
     p.cash = Math.max(0, p.cash + gain);
+    receipt.rows.push({
+      open: p.open ?? 3,
+      tile: before - (p.open ?? 3),
+      tickets: gain - rolls - bonus,
+      rolls,
+      bonus,
+      total: p.cash,
+    });
+    p.open = p.cash;
   });
   s.log.unshift(
     "Leg " +
@@ -111,6 +147,7 @@ function settle(s, end) {
       let hits = 0;
       for (let [i, c] of deck) {
         let v = c === r[k ? 4 : 0] ? ([8, 5, 3, 2][hits++] ?? 1) : -1;
+        receipt.reveals.push({ i, c, k, v });
         ps[i].cash = Math.max(0, ps[i].cash + v);
         s.log.unshift(
           ps[i].name +
@@ -166,6 +203,14 @@ function play(s, i, type, c, d) {
     ps[c].partner = i;
     msg = " paired with " + ps[c].name;
   } else return false;
+  s.last = {
+    i,
+    type,
+    c: type === "bet" ? null : c,
+    d,
+    flight: type === "roll" ? s.flight : null,
+  };
+  delete s.flight;
   if (msg) s.log.unshift(p.name + msg);
   s.turn = (i + 1) % ps.length;
   if (end || !s.dice.length) settle(s, end);

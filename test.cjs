@@ -30,3 +30,13 @@ assert.deepEqual(
   s.players.map((p) => p.cash),
   [9, 11],
 );
+assert.equal(s.receipts[0].rows[0].tile, 1);
+assert.equal(s.receipts[0].rows[0].tickets, 5);
+assert.equal(s.receipts[0].reveals[0].v, 8);
+assert.equal(s.receipts[0].rows[1].total, 3);
+const closeRace = start(["A", "B"], 0);
+closeRace.board = { 16: [0, 1, 2, 3, 4], 1: [5, 6] };
+assert(play(closeRace, 0, "roll"));
+assert(closeRace.over);
+assert(closeRace.last.flight.group.length > 0);
+assert.equal(closeRace.receipts[0].rows[0].rolls, 1);

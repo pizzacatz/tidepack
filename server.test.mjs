@@ -67,7 +67,9 @@ function socket(me) {
   return {
     readyState: 1,
     deserializeAttachment: () => a,
-    serializeAttachment() {},
+    serializeAttachment(info) {
+      Object.assign(a, info);
+    },
     send(data) {
       this.view = JSON.parse(data);
     },
@@ -98,3 +100,21 @@ assert(tables.seat("blocked", "", "a").error);
 db.exec("UPDATE rooms SET expires=0");
 await tables.alarm();
 assert.equal(db.prepare("SELECT count(*) n FROM rooms").get().n, 0);
+const second = tables.seat("alpha", "", "Alex");
+tables.seat("beta", second.id, "B");
+tables.seat("gamma", second.id, "C");
+sockets.push(socket(0), socket(2));
+for (const s of sockets) s.deserializeAttachment().id = second.id;
+send(0, 3, "vacate", 1);
+assert.deepEqual(tables.read(second.id).names, ["Alex", "C"]);
+assert.equal(sockets[1].view.me, 1);
+send(0, 4, "start", 0);
+send(0, 5, "bet", 4, 0);
+assert.equal(sockets[1].view.state.last.c, null);
+const game = tables.read(second.id);
+game.state.over = true;
+tables.save(second.id, game);
+send(0, 6, "rematch");
+assert.deepEqual(tables.read(second.id).state.votes, [0]);
+send(1, 7, "rematch");
+assert(!tables.read(second.id).state.over);

@@ -3,7 +3,13 @@
 
 Online play uses Cloudflare Workers and Turnstile. Pass & play works without it.
 
-Choose Host online and enter the family password. Share only the invitation URL. Guests complete Turnstile and choose a name. The youngest player starts. Bookmark the room URL and reopen it in the same browser profile to reconnect. Clearing site storage loses your seat. Other players can continue until an absent player's turn.
+Choose Host online and enter the family password. Share only the invitation URL. Guests complete Turnstile and choose a name. The youngest player starts. Bookmark the room URL and reopen it in the same browser profile to reconnect. Use Seat backup to save your private code before changing devices. Open the invitation in the new browser and select Restore my seat. Keep the code private because it grants control of that seat. Other players can continue until an absent player's turn.
+
+## Playing at the table
+
+Choose Learn by playing to try a guided race against a practice player who rolls each turn. On your turn, take a ticket above the track, tap the pyramid, select an empty space and choose a side, or play a card from your hand onto First or Last. At six or more seats, choose the handshake and a portrait to pair up. Use Cancel or Escape before committing a selection.
+
+Tap a stack to read its order. Inspect lets you review a ticket without taking it. Scores reopens past leg receipts. Settings controls sound, reduced motion, reactions and privacy between local turns. In an online room everyone must vote to race again. Rooms created before the interface update have no receipts for earlier legs.
 
 ## Deployment
 Use Workers Free. Set ORIGIN in wrangler.jsonc to the exact Pages origin. Create a managed Turnstile widget for that hostname. Run these commands from this directory using Node 22 or newer.
