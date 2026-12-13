@@ -395,7 +395,7 @@ async function pump() {
       data.revision === revision + 1
     ) {
       try {
-        await animateMove(data.state.last);
+        await animateMove(data.state.last, data.state);
       } catch (e) {
         console.warn("Skipped motion", e);
       }
@@ -476,20 +476,166 @@ const palette = [
   ["#31313b", "#101019", "#aca9aa"],
   ["#fffef9", "#b7bdca", "#7b6e66"],
 ];
-function camel(c, j, n, x) {
+// The track turns after 6 and 13. Direction depends on the square, not the die.
+function facesRight(c, x) {
+  return c < 5 !== (x >= 7 && x <= 13);
+}
+function faceAt(el, c, x) {
+  const right = facesRight(c, x);
+  el.querySelector("g").setAttribute(
+    "transform",
+    right ? "translate(128 0) scale(-1 1)" : "",
+  );
+  el.querySelector("text").setAttribute("x", right ? 46 : 82);
+}
+const camelWidth = 8.35,
+  camelRise = 7.25;
+function stackLift(j) {
+  return camelRise * j;
+}
+// Fan adjacent columns apart only when a tall stack runs into a bend above it.
+// Work in board-width percentages so the same spacing applies on phones.
+function stackOffsets(board) {
+  const columns = xy
+    .flatMap(([x, y], i) => {
+      const n = board[i + 1]?.length || 0;
+      return n
+        ? [
+            {
+              space: i + 1,
+              x: x / 5.14,
+              y: y / 5.14,
+              top: y / 5.14 - stackLift(n - 1),
+            },
+          ]
+        : [];
+    })
+    .sort((a, b) => a.x - b.x);
+  const offsets = Array(17).fill(0);
+  const gap = camelWidth * 0.91;
+  for (let pass = 0; pass < 6; pass++) {
+    for (let i = 0; i < columns.length; i++)
+      for (const b of columns.slice(i + 1)) {
+        const a = columns[i];
+        if (a.top >= b.y + gap || b.top >= a.y + gap) continue;
+        const amount =
+          gap - (b.x + offsets[b.space] - (a.x + offsets[a.space]));
+        if (amount <= 0) continue;
+        offsets[a.space] = Math.max(-4, offsets[a.space] - amount / 2);
+        offsets[b.space] = Math.min(4, offsets[b.space] + amount / 2);
+      }
+  }
+  return offsets;
+}
+
+function hopRoute(f) {
+  const direction = Math.sign(f.via - f.from);
+  const route = Array.from(
+    { length: f.n },
+    (_, j) => f.from + (j + 1) * direction,
+  );
+  if (f.delta) route.push(f.to);
+  return route;
+}
+async function hopGroup(f, next) {
+  const board = $(".track"),
+    unit = board.clientWidth / 100;
+  const endOffsets = stackOffsets(next.board);
+  const route = hopRoute(f),
+    pieces = f.group.map((c) => $("#camel" + c));
+  const origin = rect(pieces[0]),
+    rate = speed;
+  const copies = pieces.map((el, j) => {
+    const ghost = el.cloneNode(true);
+    ghost.removeAttribute("id");
+    ghost.classList.add("jumper");
+    const box = el.getBoundingClientRect(),
+      container = board.getBoundingClientRect();
+    Object.assign(ghost.style, {
+      position: "absolute",
+      left: box.left - container.left + "px",
+      top: box.top - container.top + "px",
+      bottom: "auto",
+      translate: "none",
+      width: box.width + "px",
+      height: box.height + "px",
+    });
+    board.append(ghost);
+    el.style.visibility = "hidden";
+    return ghost;
+  });
+  const landing = (x) => (x < 1 || x > 16 ? $(".arrow") : $("#space" + x));
+  let u = 0,
+    v = 0;
+  try {
+    for (const [j, x] of route.entries()) {
+      const final = j === route.length - 1;
+      const [cx, cy] = rect(landing(x));
+      const below = final ? next.board[x].indexOf(f.group[0]) : 0;
+      const dx = cx - origin[0] + (final ? endOffsets[x] || 0 : 0) * unit,
+        dy = cy - origin[1] - stackLift(below) * unit;
+      const arc = Math.min(
+        4.4 * unit,
+        Math.max(
+          0,
+          origin[1] +
+            Math.min(v, dy) -
+            stackLift(copies.length - 1) * unit -
+            board.getBoundingClientRect().top -
+            (camelWidth * unit) / 2,
+        ),
+      );
+      const frames = Array.from({ length: 15 }, (_, k) => {
+        const t = k / 14;
+        return {
+          transform:
+            "translate(" +
+            (u + (dx - u) * t) +
+            "px," +
+            (v + (dy - v) * t - 4 * arc * t * (1 - t)) +
+            "px)",
+        };
+      });
+      const duration = (j === f.n ? 330 : 275) / rate;
+      const jumps = copies.map((el) =>
+        el.animate(frames, { duration, fill: "forwards" }),
+      );
+      await Promise.all(jumps.map((a) => a.finished));
+      copies.forEach((el, k) => faceAt(el, f.group[k], x));
+      u = dx;
+      v = dy;
+      chime(305 + j * 55);
+      // A small impact ring marks each landing, including the tile before a bonus hop.
+      const ring = document.createElement("i");
+      ring.className = "landingRing";
+      const area = board.getBoundingClientRect();
+      ring.style.left = cx - area.left + "px";
+      ring.style.top = cy - area.top + unit * 2.8 + "px";
+      board.append(ring);
+      ring
+        .animate(
+          [
+            { transform: "scale(.55)", opacity: 1 },
+            { transform: "scale(1.3)", opacity: 0 },
+          ],
+          { duration: 240 / rate },
+        )
+        .finished.finally(() => ring.remove());
+      if (!final)
+        await new Promise((done) =>
+          setTimeout(done, (x === f.via ? 185 : 60) / rate),
+        );
+    }
+  } finally {
+    copies.forEach((el) => el.remove());
+    pieces.forEach((el) => (el.style.visibility = ""));
+  }
+}
+function camel(c, j, x, shift = 0) {
   const [body, shade, nose] = palette[c],
     eye = c === 5 ? "#ffefd5" : "#29272b";
-  // Reserve the space directly above a stack without obscuring the ticket tents.
-  const upper = x <= 5 || x >= 15;
-  const side = [5, 6, 7, 8, 13, 14, 15].includes(x);
-  const room = side ? 1.24 : upper ? 1.62 : 2.04;
-  const size = Math.min(0.94, room / (1 + 0.88 * (n - 1)));
-  const step = size * 0.88;
-  const height = size + step * (n - 1);
-  const base =
-    upper || side ? (1 - height) / 2 : Math.min(0.06, (1 - size) / 2);
-  const bottom = base + step * j;
-  return `<svg id="camel${c}" class="animal" style="width:${size * 100}%;bottom:${bottom * 100}%;--outline:${c === 5 ? "#fae4bd" : "#452613"}" viewBox="0 0 128 128" aria-hidden="true"><g transform="${c < 5 ? "translate(128 0) scale(-1 1)" : ""}"><path style="fill:${shade};" d="M62.87,81.8l-10.28,2.53c0,0,1.9,14.78,1.48,16.82c-0.42,2.04-2.18,9.57-2.75,10.14
+  const right = facesRight(c, x);
+  return `<svg id="camel${c}" class="animal" style="left:calc(50% + ${shift}cqw);width:${camelWidth}cqw;bottom:calc(50% + ${stackLift(j) - camelWidth / 2}cqw);--outline:${c === 5 ? "#fae4bd" : "#452613"}" viewBox="0 0 128 128" aria-hidden="true"><g transform="${right ? "translate(128 0) scale(-1 1)" : ""}"><path style="fill:${shade};" d="M62.87,81.8l-10.28,2.53c0,0,1.9,14.78,1.48,16.82c-0.42,2.04-2.18,9.57-2.75,10.14
 	c-0.56,0.56-4.84,4.47-3.45,6.41c0.99,1.37,3.41,1.76,5.77,1.76c1.34,0,4.86-0.11,5.49-1.58c0.63-1.48,0.53-3.63,0.53-3.63
 	s4.12-8.66,4.54-11.19C64.63,100.53,62.87,81.8,62.87,81.8z"/>
 <path style="fill:${shade};" d="M88,88.21c0,0,2.25,10.56,1.9,12.46c-0.35,1.9-1.9,7.46-2.25,8.24c-0.35,0.77-3.8,5.3-1.69,6.83
@@ -525,9 +671,61 @@ function camel(c, j, n, x) {
 <path style="fill:${shade};" d="M86.66,13.36c-5.91,0.09-9.35,3.46-11.64,7.79c-2.72,5.16-3.28,7.7-3.28,7.7s0.74-0.01,2.25-1.78
 	c1.29-1.51,2.22-3.65,4.08-3.12c2.85,0.81-3.2,7.62,1.62,9.01c6.83,1.97,2.71-8.41,7.07-8.27c5.07,0.16-0.2,9.51,6.46,8.48
 	c6.24-0.97-0.52-8.76,3.18-9.96c2.43-0.79,2.55,2.37,3.48,3.66c1.5,2.06,2.72,2.73,2.72,2.73s-1.14-6.36-4.79-10.98
-	C95.49,15.65,92.16,13.27,86.66,13.36z"/></g><text x="${c < 5 ? 46 : 82}" y="78" text-anchor="middle" fill="white" stroke="#301b19" stroke-width="7" paint-order="stroke" font-size="39" font-weight="bold">${letters[c]}</text></svg>`;
+	C95.49,15.65,92.16,13.27,86.66,13.36z"/></g><text x="${right ? 46 : 82}" y="78" text-anchor="middle" fill="white" stroke="#301b19" stroke-width="7" paint-order="stroke" font-size="39" font-weight="bold">${letters[c]}</text></svg>`;
 }
-const pyramid = `<svg viewBox="0 0 146 116" aria-hidden="true"><defs><linearGradient id="sand"><stop stop-color="#ffdf78"/><stop offset="1" stop-color="#d88a2d"/></linearGradient></defs><path fill="#582c18" d="M73 1L145 89L73 114L1 89Z"/><path fill="url(#sand)" d="M73 6V108L6 87Z"/><path fill="#aa5624" d="M73 6V108L140 87Z"/><path fill="none" stroke="#733411" stroke-width="2" d="M54 29L73 34L92 29M42 44L73 51L104 44M30 59L73 69L116 59M18 73L73 89L128 73M57 47L46 63M48 82L38 97M87 48L93 64M111 60L122 75"/><path fill="#fff2b1" d="M73 6V33L54 29Z"/><path fill="#421f12" d="M79 101V78L100 72V94Z"/><path class="door" fill="#e8a33d" stroke="#6d3618" stroke-width="2" d="M79 101V78L100 72V94Z"/><path fill="#fac556" stroke="#743714" stroke-width="2" d="M76 76L103 68V74L76 82Z"/></svg>`;
+// Both walls share a vertical ridge. Interpolate along the two sloping
+// base edges so each masonry course follows its own face in projection.
+function wallPoint(side, t, u) {
+  return [73 + side * 67 * t * u, 6 + t * (102 - 21 * u)]
+    .map((n) => +n.toFixed(2))
+    .join(" ");
+}
+function mortar(side) {
+  const rows = [0.18, 0.32, 0.47, 0.63, 0.81, 1];
+  const point = (t, u) => wallPoint(side, t, u);
+  return rows
+    .map((t, i) => {
+      const above = rows[i - 1] ?? 0;
+      const line = "M" + point(t, 0) + "L" + point(t, 1);
+      const cuts = [
+        [],
+        [0.5],
+        [0.28, 0.78],
+        [0.5],
+        [0.17, 0.5, 0.83],
+        [0.29, 0.71],
+      ][i];
+      return (
+        line +
+        cuts.map((u) => "M" + point(above, u) + "L" + point(t, u)).join("")
+      );
+    })
+    .join("");
+}
+const pyramid = `<svg viewBox="0 0 146 116" aria-hidden="true">
+ <defs>
+ <linearGradient id="sand" x1="0" y1="0" x2=".28" y2="1"><stop stop-color="#fff5b4"/><stop offset=".6" stop-color="#ffd073"/><stop offset="1" stop-color="#e69a39"/></linearGradient>
+ <linearGradient id="shade" x1=".2" y1="0" x2=".8" y2=".9"><stop stop-color="#f5b54a"/><stop offset="1" stop-color="#a9501c"/></linearGradient>
+ </defs>
+ <path fill="#582c18" d="M73 1L145 89L73 114L1 89Z"/>
+ <path fill="url(#sand)" d="M73 6V108L6 87Z"/>
+ <path fill="url(#shade)" d="M73 6V108L140 87Z"/>
+ <path d="${mortar(-1)}${mortar(1)}" stroke="#ffdf8d" stroke-opacity=".7" stroke-width="2" transform="translate(0 1)" fill="none"/>
+ <path d="${mortar(-1)}${mortar(1)}" stroke="#864517" stroke-width="1.2" fill="none"/>
+ <path d="M73 6V109" stroke="#7f3a12" stroke-width="1.8"/>
+ <path d="M73 6V24L61 20Z" fill="#fff5af"/>
+ <path d="M73 6V24L85 20Z" fill="#f6bb46"/>
+ <g transform="matrix(1 -.313 .328 .897 96 68.8)">
+  <rect x="-12" y="-14" width="24" height="28" rx="1.6" fill="#3c1d12" stroke="#6f381a" stroke-width="3"/>
+  <path fill="#1d1311" d="M-11-13H11V6L-11 10Z"/>
+  <clipPath id="chuteMask"><rect x="-11" y="-13" width="22" height="26"/></clipPath><g clip-path="url(#chuteMask)"><g class="door">
+   <rect x="-10.5" y="-12.5" width="21" height="25" rx="1" fill="#edac47" stroke="#743812" stroke-width="1.2"/>
+   <path d="M-8-9H8V9H-8Z M-4 0L0-5L4 0L0 5Z" fill="none" stroke="#b56822" stroke-width="1.3"/>
+  </g></g>
+  <path d="M-14-16H14V-12H-14Z M-14 12H14V16H-14Z" fill="#ffce70" stroke="#713817" stroke-width="1.4"/>
+  <circle class="outlet" r=".1" fill="none"/>
+ </g>
+</svg>`;
 const can = () => state && !state.over && state.turn === me && !cover;
 function choose(m = "", c = -1) {
   if (busy || pending) return;
@@ -583,7 +781,7 @@ function tile(i, d) {
   let k = [7, 1, 4, 3, 5, 6, 0, 2][i];
   return `<span class=tile style="display:block;background-image:url(art/cards/${d === -1 ? "boo" : "cheer"}Deck.jpg);background-position:${((k % 4) * 100) / 3}% ${k >= 4 ? 100 : 0}%"><span>${d ? "#" + (i + 1) + (d > 0 ? " +1" : " −1") : "Tile"}</span></span>`;
 }
-function space(x) {
+function space(x, offset) {
   const stack = state.board[x] || [],
     owner = state.players.findIndex((p) => p.tile?.x === x),
     available = can() && legal(state, me, x);
@@ -598,7 +796,7 @@ function space(x) {
       : available
         ? "Place spectator"
         : "Empty";
-  return `<button id=space${x} class="spot ${(mode === "tile" && available) || (mode === "space" && selected === x) ? "target" : ""}" style="${slot(x)}" aria-label="Space ${x}, ${desc}" title="${desc}" onclick="tapSpace(${x})">${stack.map((c, j) => camel(c, j, stack.length, x)).join("")}${owner >= 0 ? tile(owner, state.players[owner].tile.d) : ""}${
+  return `<button id=space${x} class="spot ${(mode === "tile" && available) || (mode === "space" && selected === x) ? "target" : ""}" style="${slot(x)}" aria-label="Space ${x}, ${desc}" title="${desc}" onclick="tapSpace(${x})">${stack.map((c, j) => camel(c, j, x, offset)).join("")}${owner >= 0 ? tile(owner, state.players[owner].tile.d) : ""}${
     stack.length >= 3
       ? "<span class=tall>" +
         stack
@@ -658,6 +856,7 @@ function render() {
     s = state,
     p = s.players[me],
     r = rank(s);
+  const offsets = stackOffsets(s.board);
   const prompt = s.over
     ? "Race complete"
     : inspect
@@ -684,11 +883,11 @@ function render() {
          .filter(([x, a]) => (x < 1 || x > 16) && a.length)
          .map(
            ([, a]) =>
-             `<button class=spot style="left:36%;top:52%" onclick="positions()">${a.map((c, j) => camel(c, j, a.length, 3)).join("")}<span class=num>Finish</span></button>`,
+             `<button class=spot style="left:36%;top:52%" onclick="positions()">${a.map((c, j) => camel(c, j, 1)).join("")}<span class=num>Finish</span></button>`,
          )
          .join("")
      : ""
- }${xy.map((_, j) => space(j + 1)).join("")}
+ }${xy.map((_, j) => space(j + 1, offsets[j + 1])).join("")}
  <button id=pyramid class="pyramid ${can() && !mode ? "playable" : ""}" aria-label="Roll pyramid for a 1 EP ticket" onclick="roll()">${pyramid}<span class=mini>${can() && !mode ? "Roll · +1" : "Pyramid"}</span></button>
  <button class=rolls aria-label="Pyramid tickets" onclick="roll()" title="Roll the pyramid · ${Math.max(0, state.dice.length - 1)} tickets left"></button>
  ${(s.rolled || []).map(parkedDie).join("")}
@@ -842,14 +1041,18 @@ async function dispense(f) {
   die.setAttribute("aria-hidden", "true");
   shadow.className = "dieShadow";
   // Offset, board position, rotation and scale for the two bounces.
+  const area = board.getBoundingClientRect(),
+    [cx, cy] = rect(pyr.querySelector(".outlet"));
+  const outletX = (100 * (cx - area.left)) / area.width,
+    outletY = (100 * (cy - area.top)) / area.height;
   const motions = [
-    [0, 47, 74, 0, 0.25],
-    [0.22, 50, 72.9, 100, 0.84],
-    [0.47, 53.4, 79.6, 195, 1],
-    [0.65, 55.3, 77.6, 264, 1],
-    [0.79, 56.5, 79.6, 322, 1],
-    [0.9, 57, 79.1, 349, 1],
-    [1, 57.4, 79.6, 360, 1],
+    [0, outletX, outletY, 0, 0.21],
+    [0.22, 51.7, 72.3, 94, 0.69],
+    [0.47, 55.4, 81.6, 195, 1],
+    [0.65, 57.3, 79.1, 264, 1],
+    [0.79, 58.6, 81.6, 322, 1],
+    [0.9, 59.1, 81, 349, 1],
+    [1, 59.4, 81.6, 360, 1],
   ];
   chime(220);
   await pyr.animate(
@@ -861,12 +1064,13 @@ async function dispense(f) {
   door.animate(
     [
       { transform: "translateY(0)" },
-      { offset: 0.23, transform: "translateY(-18px)" },
-      { offset: 0.72, transform: "translateY(-18px)" },
+      { offset: 0.23, transform: "translateY(-25px)" },
+      { offset: 0.72, transform: "translateY(-25px)" },
       { transform: "translateY(0)" },
     ],
     { duration: 440 / rate },
   );
+  await new Promise((resolve) => setTimeout(resolve, 88 / rate));
   board.append(shadow, die);
   try {
     // Cosmetic faces only. Always finish on the authoritative roll.
@@ -884,7 +1088,7 @@ async function dispense(f) {
       motions.map(([offset, x, y]) => ({
         offset,
         left: x + "%",
-        top: 80.2 + offset * 2.8 + "%",
+        top: 82.2 + offset * 2.8 + "%",
         opacity: y < 78 ? 0.12 : 0.45,
       })),
       { duration: 565 / rate, fill: "forwards" },
@@ -911,7 +1115,7 @@ async function dispense(f) {
     });
     await die.animate(
       [
-        { left: "57.4%", top: "79.6%", transform: "rotate(0deg) scale(1)" },
+        { left: "59.4%", top: "81.6%", transform: "rotate(0deg) scale(1)" },
         landing,
       ],
       {
@@ -927,57 +1131,26 @@ async function dispense(f) {
   }
 }
 
-async function animateMove(m) {
+async function animateMove(m, next) {
   if (!speed || document.hidden || dlg.open) return;
   let seatEl = $("#seat" + m.i);
   if (m.type === "roll" && m.flight) {
     const f = m.flight;
     const dieEl = await dispense(f);
-    const dest = f.to > 16 || f.to < 1 ? $(".arrow") : $("#space" + f.to);
-    let [u, v] = rect($("#space" + f.from)),
-      steps = [];
-    for (
-      let z = f.from + Math.sign(f.via - f.from);
-      ;
-      z += Math.sign(f.via - f.from)
-    ) {
-      const spot = $("#space" + z);
-      if (spot) steps.push(rect(spot));
-      if (z === f.via) break;
-    }
-    const group = f.group.map((c) => $("#camel" + c));
-    await Promise.all(
-      group.map((el) => {
-        const [x, y] = rect(el),
-          [dx, dy] = rect(dest);
-        const target = {
-          getBoundingClientRect: () => ({
-            x: dx + x - u,
-            y: dy + y - v,
-            width: 0,
-            height: 0,
-          }),
-        };
-        return fly(
-          el,
-          target,
-          true,
-          steps.map(([sx, sy]) => [sx + x - u, sy + y - v - 9]),
-        );
-      }),
-    );
+    const motion = hopGroup(f, next);
     if (f.owner >= 0) {
-      let coin = $("#seat" + f.owner + " img").cloneNode();
+      await motion;
+      const coin = $("#seat" + f.owner + " img").cloneNode();
+      const [cx, cy] = rect($("#space" + f.via));
       coin.style =
         "position:fixed;width:28px;clip-path:circle(48%);left:" +
-        steps.at(-1)[0] +
+        cx +
         "px;top:" +
-        steps.at(-1)[1] +
+        cy +
         "px";
       document.body.append(coin);
-      await fly(coin, $("#seat" + f.owner), true);
-      coin.remove();
-    }
+      fly(coin, $("#seat" + f.owner), true).finally(() => coin.remove());
+    } else await motion;
     dieEl.remove();
   } else if (m.type === "ticket") await fly($("#ticket" + m.c), seatEl);
   else if (m.type === "bet") {

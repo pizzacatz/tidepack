@@ -383,7 +383,7 @@ label {
   pointer-events: none;
 }
 .pyramid {
-  width: 23%;
+  width: 34.5%;
   left: 43%;
   top: 54%;
   filter: drop-shadow(0 4px 3px #43190466);
@@ -789,7 +789,7 @@ th:first-child {
 }
 .track .pyramid:hover {
   outline: none;
-  translate: -50% -54%;
+  translate: -50% -50%;
 }
 .seat .chip {
   margin: 1px;
@@ -969,7 +969,7 @@ th:first-child {
     0 6px 6px #31190488;
 }
 .track .ticket.playable:hover {
-  translate: -50% -54%;
+  translate: -50% -50%;
   z-index: 5;
 }
 .track .finish {
@@ -1017,7 +1017,7 @@ th:first-child {
 }
 .track .pyramid {
   top: 71.6%;
-  width: 23%;
+  width: 34.5%;
   left: 43.5%;
   rotate: 0deg;
 }
@@ -1050,7 +1050,6 @@ th:first-child {
 .track .shown {
   position: absolute;
   translate: -50% -50%;
-
 }
 .track .order {
   left: 50%;
@@ -1259,8 +1258,8 @@ body:not(.labels) .caption.guide {
 .dieShadow {
   position: absolute;
   translate: -50% -50%;
-  left: 57.4%;
-  top: 79.6%;
+  left: 59.4%;
+  top: 81.6%;
   width: 8cqw;
   height: 8cqw;
   z-index: 14;
@@ -1281,4 +1280,40 @@ body:not(.labels) .caption.guide {
   height: 2.4cqw;
   background: #451d0b;
   filter: blur(0.5cqw);
+}
+.track .jumper {
+  z-index: 22;
+  filter: drop-shadow(0 1px 0 var(--outline))
+    drop-shadow(0 -1px 0 var(--outline)) drop-shadow(1px 0 0 var(--outline))
+    drop-shadow(-1px 0 0 var(--outline)) drop-shadow(0 4px 3px #55250e50);
+}
+.landingRing {
+  position: absolute;
+  pointer-events: none;
+  translate: -50% -50%;
+  width: 9cqw;
+  height: 3.1cqw;
+  border-radius: 50%;
+  border: 2px solid #fff0b5;
+  z-index: 12;
+}
+.track .ticket:is(:hover, :focus-visible),
+.track .finish:is(:hover, :focus-visible) {
+  z-index: 20;
+}
+/* Tall passenger stacks stay above the pyramid, while clicks pass through. */
+.track .spot {
+  z-index: 2;
+}
+.track .popupTile {
+  z-index: 25;
+}
+.track .pyramid {
+  clip-path: polygon(50% 0%, 100% 77%, 50% 100%, 0% 77%);
+}
+.track .pyramid:focus-visible {
+  filter: brightness(1.4);
+}
+.track .pyramid .mini {
+  bottom: 12%;
 }

@@ -102,3 +102,24 @@ for (const [c, color] of [
   assert.equal(ticketFace(color, table.stock[c][0]), null);
   assert(!play(table, table.turn, "ticket", c));
 }
+
+const { facesRight, hopRoute } = Function(
+  client.slice(
+    client.indexOf("function facesRight("),
+    client.indexOf("async function hopGroup("),
+  ) + ";return {facesRight,hopRoute}",
+)();
+for (let x = 1; x <= 16; x++) {
+  for (let c = 0; c < 7; c++) {
+    const clockwise = x <= 6 || x >= 14;
+    assert.equal(facesRight(c, x), c < 5 ? clockwise : !clockwise);
+  }
+}
+assert.deepEqual(
+  hopRoute({ from: 5, via: 8, to: 7, n: 3, delta: -1 }),
+  [6, 7, 8, 7],
+);
+assert.deepEqual(
+  hopRoute({ from: 14, via: 12, to: 11, n: 2, delta: 1 }),
+  [13, 12, 11],
+);
