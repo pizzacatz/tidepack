@@ -1,9 +1,23 @@
 # Camel Up • Second edition
 [Play in your browser](https://pizzacatz.github.io/tidepack/)
 
-Choose Host online, copy the invitation to friends, and wait for everyone before starting. Choose the youngest player in the lobby. Keep every tab open. Rooms are temporary. Reloading loses your seat. For another game create a fresh room. Pass & play works on one device.
+This branch requires Cloudflare configuration before publishing. Pass & play works without it.
 
-The host runs the game and can inspect hidden information. Use trusted groups. PeerJS uses its public signaling service and WebRTC direct connections, which may expose network addresses to players. Restrictive networks may prevent joining. No accounts or persistent game server.
+Choose Host online and enter the family password. Share only the invitation URL. Guests complete Turnstile and choose a name. The youngest player starts. Bookmark the room URL and reopen it in the same browser profile to reconnect. Clearing site storage loses your seat. Other players can continue until an absent player's turn.
+
+## Deployment
+Use Workers Free. Set ORIGIN in wrangler.jsonc to the exact Pages origin. Create a managed Turnstile widget for that hostname. Run these commands from this directory using Node 22 or newer.
+
+```sh
+npx wrangler@4 login
+npx wrangler@4 deploy
+npx wrangler@4 secret put HOST_PASSWORD
+npx wrangler@4 secret put TURNSTILE_SECRET
+```
+
+Use a long random family password. Enter secrets only at Wrangler prompts. Set SERVICE in config.js to the HTTPS Worker origin without a trailing slash and SITEKEY to the public widget key. Test with the configured origin before promoting to main. Run node test.cjs and node server.test.mjs for local tests. The latter stubs Siteverify.
+
+One SQLite Durable Object coordinates 50 rooms for strict global limits. Rooms expire after 30 inactive days and daily cleanup removes stale data. IP rate counters are pruned on seat requests and daily cleanup. Verified seat requests allow 5 creations per hour and 20 join attempts per minute per IP. An additional approximate edge limit covers 60 HTTP requests per minute per IP. Authenticated sockets allow 10 messages per rolling second and 4096 bytes per message. Distributed traffic can still exhaust free quotas.
 
 Each turn choose a leg ticket, roll, place or move a spectator tile, or spend a finish card. With six or more players you can form a partnership. Scoring automatically copies the best positive partner ticket. Stack order at setup is randomized. See the in-game rulebook for details.
 

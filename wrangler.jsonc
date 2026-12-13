@@ -1,0 +1,19 @@
+{
+  "name": "tidepack-rooms",
+  "main": "server.mjs",
+  "compatibility_date": "2026-01-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "vars": { "ORIGIN": "https://pizzacatz.github.io" },
+  "durable_objects": {
+    "bindings": [{ "name": "TABLES", "class_name": "Tables" }],
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Tables"] }],
+  "ratelimits": [
+    {
+      "name": "EDGE",
+      "namespace_id": "1001",
+      "simple": { "limit": 60, "period": 60 },
+    },
+  ],
+}

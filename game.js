@@ -172,3 +172,4 @@ function play(s, i, type, c, d) {
   s.log.length = Math.min(50, s.log.length);
   return true;
 }
+if (typeof module !== "undefined") module.exports = { start, play };

@@ -7,106 +7,107 @@ const room = location.hash.slice(1),
       .replace(/[^\p{L}\p{N} _-]/gu, "")
       .trim()
       .slice(0, 16) || "Guest";
-let peer,
-  link,
-  clients = new Map(),
-  names = [],
+let names = [],
   state,
   me = 0,
   local = false,
   revision = 0,
-  url = "";
-panel.innerHTML =
-  "<section><h2>" +
-  (room ? "Join the race" : "Welcome to the races") +
-  '</h2><p>2–8 players · One device per player online</p><input id=namebox placeholder="Your name" maxlength=16><br><button class=primary onclick="connect()">' +
-  (room ? "Join table" : "Host online") +
-  "</button>" +
-  (room
-    ? ""
-    : '<button onclick="local=true;names=[safe(namebox.value)];render()">Pass & play</button>') +
-  "<p>Online rooms run in the host’s browser. Keep all tabs open throughout the race.</p></section>";
-function connect() {
-  if (peer) return;
-  let name = safe(namebox.value);
-  notice("Connecting…");
-  peer = new Peer();
-  peer.on("error", (e) => notice(e.message + " · Reload to retry"));
-  peer.on("open", (id) => {
-    if (!room) {
-      names = [name];
-      url = location.href.split("#")[0] + "#" + id;
-      notice("");
-      render();
-    } else {
-      link = peer.connect(room, { reliable: true, metadata: { name } });
-      link.on("data", (data) => {
-        if (data.error) return notice(data.error);
-        ({ names, state, me, revision } = data);
-        notice("");
-        render();
-      });
-      link.on("close", () =>
-        notice("Room closed or connection lost. Reload to join a new table."),
-      );
-    }
-  });
-  peer.on("connection", (conn) => {
-    conn.on("open", () => {
-      if (room || state || names.length >= 8) {
-        conn.send({ error: "Table unavailable" });
-        return;
-      }
-      let name = safe(conn.metadata?.name);
-      clients.set(conn, name);
-      names.push(name);
-      sync();
-    });
-    conn.on("data", (m) => {
-      let i = [...clients.keys()].indexOf(conn) + 1;
-      if (
-        i &&
-        state &&
-        m?.revision === revision &&
-        Array.isArray(m.args) &&
-        play(state, i, ...m.args.slice(0, 3))
-      )
-        sync();
-    });
-    conn.on("close", () => {
-      if (!clients.has(conn)) return;
-      if (state) {
-        notice("A player disconnected. Restart the room to play again.");
-        return;
-      }
-      clients.delete(conn);
-      names = [names[0], ...clients.values()];
-      sync();
-    });
-  });
-}
-function sync() {
-  revision++;
-  if (local && state) me = state.turn;
-  let i = 0;
-  for (let c of clients.keys()) {
-    i++;
-    let view =
-      state && !state.over
-        ? {
-            ...state,
-            bets: state.bets.map((a) =>
-              a.map(([j, k]) => [j, j === i ? k : null]),
-            ),
-          }
-        : state;
-    c.send({ names, me: i, state: view, revision });
+  url = "",
+  online = [],
+  socket,
+  attempts = 0;
+let id = room,
+  key = id && localStorage.getItem("seat:" + id);
+if (key) resume();
+else {
+  panel.innerHTML =
+    "<section><h2>" +
+    (room ? "Join the race" : "Welcome to the races") +
+    '</h2><p>2–8 players · Online seats saved in this browser</p><input id=namebox placeholder="Your name" maxlength=16>' +
+    (room
+      ? ""
+      : '<input type=password id=pass placeholder="Host password" autocomplete=off>') +
+    '<div id=challenge></div><button class=primary id=enter onclick="connect()">' +
+    (room ? "Join table" : "Host online") +
+    "</button>" +
+    (room
+      ? ""
+      : '<button onclick="local=true;names=[safe(namebox.value)];render()">Pass & play</button>') +
+    "</section>";
+  if (SERVICE) {
+    const script = document.createElement("script");
+    script.src =
+      "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+    script.onload = () => {
+      if (!local)
+        turnstile.render("#challenge", {
+          sitekey: SITEKEY,
+          action: room ? "join" : "create",
+        });
+    };
+    document.head.append(script);
   }
-  render();
+}
+async function connect() {
+  if (!SERVICE) return notice("Online play is awaiting server configuration.");
+  const challenge = window.turnstile?.getResponse();
+  if (!challenge) return notice("Complete the verification first.");
+  enter.disabled = true;
+  try {
+    const data = await fetch(SERVICE + "/seat", {
+      method: "POST",
+      body: JSON.stringify({
+        name: safe(namebox.value),
+        room,
+        password: room ? undefined : pass.value,
+        challenge,
+      }),
+    }).then((r) => r.json());
+    if (data.error) throw Error(data.error);
+    id = data.id;
+    key = data.key;
+    localStorage.setItem("seat:" + id, key);
+    history.replaceState(null, "", "#" + id);
+    resume();
+  } catch (e) {
+    notice(e.message);
+    enter.disabled = false;
+    turnstile.reset();
+  }
+}
+function resume() {
+  notice("Connecting…");
+  panel.innerHTML = "<section>Restoring your seat…</section>";
+  socket = new WebSocket(
+    SERVICE.replace(/^http/, "ws") + "/live",
+    id + "." + key,
+  );
+  socket.onmessage = (e) => {
+    ({ names, state, me, revision, online } = JSON.parse(e.data));
+    url = me === 0 ? location.href : "";
+    attempts = 0;
+    notice("");
+    render();
+  };
+  socket.onclose = (e) => {
+    if (e.code === 4001 || attempts++ >= 8) {
+      notice(
+        "Session closed. Reload to retry or open the game without the invitation to start over.",
+      );
+      return;
+    }
+    notice("Disconnected · Reconnecting…");
+    setTimeout(resume, Math.min(15000, 500 * 2 ** attempts));
+  };
 }
 function act(...args) {
-  if (link) link.send({ revision, args });
-  else if (play(state, me, ...args)) sync();
+  if (local) {
+    if (args[0] === "start") state = start(names, args[1]);
+    else if (!play(state, me, ...args)) return;
+    me = state.turn;
+    render();
+  } else if (socket.readyState === 1)
+    socket.send(JSON.stringify({ revision, args }));
 }
 const xy = [
   [210, 299],
@@ -155,6 +156,13 @@ const dot = (c) =>
   ';text-shadow:0 0 2px #222">●</span> ' +
   colors[c];
 function render() {
+  if (!local)
+    notice(
+      names
+        .filter((n, i) => !online.includes(i))
+        .map((n) => n + " offline")
+        .join(" · "),
+    );
   if (!state) {
     panel.innerHTML =
       "<section><h2>Race lobby</h2>" +
@@ -175,10 +183,10 @@ function render() {
       (local && names.length < 8
         ? '<br><input id=extra placeholder="Next player"><button onclick="names.push(safe(extra.value));render()">Add</button>'
         : "") +
-      (!link && names.length >= 2
+      ((local || me === 0) && names.length >= 2
         ? "<p>Youngest player starts</p><select id=first>" +
           names.map((n) => "<option>" + n + "</option>").join("") +
-          '</select><button class=primary onclick="state=start(names,first.selectedIndex);sync()">Start race</button>'
+          "</select><button class=primary onclick=\"act('start',first.selectedIndex)\">Start race</button>"
         : "<p>Waiting for the table…</p>") +
       "</section>";
     if (url) invite.value = url;
