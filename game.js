@@ -213,7 +213,7 @@ function play(s, i, type, c, d) {
   delete s.flight;
   if (msg) s.log.unshift(p.name + msg);
   s.turn = (i + 1) % ps.length;
-  if (end || !s.dice.length) settle(s, end);
+  if (end || s.dice.length <= 1) settle(s, end);
   s.log.length = Math.min(50, s.log.length);
   return true;
 }

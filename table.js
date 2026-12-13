@@ -303,11 +303,12 @@ function act(...args) {
   }
   let next = structuredClone(state);
   if (args[0] === "start" || args[0] === "rematch") next = start(names, first);
-  else if (!play(next, me, ...args)) return toast("Choose a legal move");
+  else if (!play(next, practice ? state.turn : me, ...args))
+    return toast("Choose a legal move");
   queue.push({
     state: next,
     names,
-    me: next.turn,
+    me: practice ? 0 : next.turn,
     revision: revision + 1,
     online: [],
   });
@@ -363,8 +364,15 @@ async function pump() {
       });
     if (scored && state.receipts?.length) receipt(0);
     if (practice && state.turn === 1 && !state.over)
-      setTimeout(() => {
-        if (state.turn === 1 && !state.over) act("roll");
+      setTimeout(function practiceRoll() {
+        if (state.turn !== 1 || state.over) return;
+        if (dlg.open) {
+          dlg.addEventListener("close", () => setTimeout(practiceRoll, 450), {
+            once: true,
+          });
+          return;
+        }
+        act("roll");
       }, 900);
   } finally {
     busy = false;

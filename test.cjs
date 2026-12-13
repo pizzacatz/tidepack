@@ -40,3 +40,17 @@ assert(play(closeRace, 0, "roll"));
 assert(closeRace.over);
 assert(closeRace.last.flight.group.length > 0);
 assert.equal(closeRace.receipts[0].rows[0].rolls, 1);
+// The pyramid always retains one die at settlement.
+const leg = start(["A", "B"], 0);
+leg.board = { 1: [0, 1, 2, 3, 4], 16: [5, 6] };
+for (let i = 0; i < 4; i++) {
+  assert(play(leg, leg.turn, "roll"));
+  assert.equal(leg.leg, 1);
+}
+assert(play(leg, leg.turn, "roll"));
+assert.equal(leg.leg, 2);
+assert.equal(leg.dice.length, 6);
+assert.deepEqual(
+  leg.receipts[0].rows.map((r) => r.rolls),
+  [3, 2],
+);
