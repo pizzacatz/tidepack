@@ -1,7 +1,7 @@
 # Camel Up • Second edition
 [Play in your browser](https://pizzacatz.github.io/tidepack/)
 
-This branch requires Cloudflare configuration before publishing. Pass & play works without it.
+Online play uses Cloudflare Workers and Turnstile. Pass & play works without it.
 
 Choose Host online and enter the family password. Share only the invitation URL. Guests complete Turnstile and choose a name. The youngest player starts. Bookmark the room URL and reopen it in the same browser profile to reconnect. Clearing site storage loses your seat. Other players can continue until an absent player's turn.
 
