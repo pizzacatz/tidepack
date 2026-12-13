@@ -122,6 +122,8 @@ export class Tables extends DurableObject {
     if (!v || v.state || v.names.length >= 8)
       return { error: "Table full, started or expired" };
     const key = token();
+    v.picks ??= v.names.map((_, i) => i);
+    v.picks.push(null);
     v.names.push(name);
     v.keys.push(key);
     v.revision++;
@@ -167,7 +169,16 @@ export class Tables extends DurableObject {
               ),
             }
           : state;
-      ws.send(JSON.stringify({ names, state: view, revision, me, online }));
+      ws.send(
+        JSON.stringify({
+          names,
+          state: view,
+          revision,
+          me,
+          online,
+          picks: v.picks ?? names.map((_, i) => i),
+        }),
+      );
     }
   }
   webSocketClose(ws) {
@@ -217,13 +228,28 @@ export class Tables extends DurableObject {
       return;
     }
     const [type, c, d] = m.args;
-    if (type === "end" || type === "restart") {
+    v.picks ??= v.names.map((_, i) => i);
+    if (type === "character") {
+      if (
+        v.state ||
+        !Number.isInteger(c) ||
+        c < 0 ||
+        c >= 8 ||
+        v.picks.some((k, i) => i !== me && k === c)
+      ) {
+        ws.send(
+          JSON.stringify({ error: "Character unavailable. Choose another." }),
+        );
+        return;
+      }
+      v.picks[me] = c;
+    } else if (type === "end" || type === "restart") {
       if (me !== 0 || !v.state) {
         ws.send(JSON.stringify({ error: "Only the host can manage a race." }));
         return;
       }
-      v.state =
-        type === "end" ? null : engine.start(v.names, v.state.first ?? 0);
+      v.state = type === "end" ? null : engine.start(v.names);
+      if (type === "end") v.picks = v.names.map(() => null);
     } else if (
       !v.state &&
       me === 0 &&
@@ -239,6 +265,7 @@ export class Tables extends DurableObject {
         ws.send(JSON.stringify({ error: "That player is back online." }));
         return;
       }
+      v.picks.splice(c, 1);
       v.names.splice(c, 1);
       v.keys.splice(c, 1);
       for (const client of peers) {
@@ -247,24 +274,17 @@ export class Tables extends DurableObject {
           client.serializeAttachment({ ...info, me: info.me - 1 });
       }
     } else if (!v.state) {
-      if (
-        me !== 0 ||
-        type !== "start" ||
-        v.names.length < 2 ||
-        !Number.isInteger(c) ||
-        !v.names[c]
-      )
-        return;
-      v.state = engine.start(v.names, c);
+      if (me !== 0 || type !== "start" || v.names.length < 2) return;
+      v.state = engine.start(v.names);
     } else if (type === "rematch" && v.state.over) {
       const votes = (v.state.votes ??= []);
       if (!votes.includes(me)) votes.push(me);
-      if (votes.length === v.names.length)
-        v.state = engine.start(v.names, v.state.turn);
+      if (votes.length === v.names.length) v.state = engine.start(v.names);
     } else if (!engine.play(v.state, me, type, c, d)) {
       ws.send(JSON.stringify({ error: "Move unavailable. Choose again." }));
       return;
     }
+    if (v.state) v.picks = engine.assignCharacters(v.picks);
     v.revision++;
     this.save(id, v);
     this.broadcast(id, v);

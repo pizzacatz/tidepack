@@ -47,7 +47,8 @@ const decks = [
   ],
   letters = ["B", "G", "R", "Y", "P", "K", "W"],
   emojis = ["👏", "😮", "😂", "🐪"];
-let names = [],
+let picks = [],
+  names = [],
   state,
   me = 0,
   revision = 0,
@@ -66,7 +67,6 @@ let names = [],
   queue = [],
   mode = "",
   selected = -1,
-  first = 0,
   toastTimer,
   muted = localStorage.quiet === "yes",
   speed = Number(
@@ -127,7 +127,7 @@ function chime(freq = 640) {
 }
 function guide() {
   modal(
-    `<h2>Earn the most coins</h2><p>The camels belong to everyone. The camel on top leads a tie. Black and White run backwards and carry passengers but never place.</p><h3>Choose one action per turn</h3><p><b>Take a ticket</b> above the track. Earn its value for first place this leg, 1 for second or lose 1 otherwise.</p><p><b>Tap the pyramid.</b> Take a 1 EP ticket and move a camel with its passengers. The fifth die settles this leg. Play as many legs as needed until any camel crosses the finish line in either direction.</p><p><b>Tap a free space.</b> A spectator earns you 1 whenever hit. Cheer pushes the group one more step on top. Boo moves it back one, underneath.</p><p><b>Play a finish card</b> below the track onto First or Last. Earlier correct bets pay 8, 5, 3, 2, then 1. Wrong bets cost 1.</p><p>At six or more players, pair up for the leg to copy each other's best positive ticket. The first crossing in either direction ends the race.</p><a href="art/camelupRules.pdf" target="_blank">Read the full rules ↗</a>`,
+    `<h2>Earn the most coins</h2><p>The camels belong to everyone. The camel on top leads a tie. Black and White run backwards and carry passengers but never place.</p><h3>Choose one action per turn</h3><p><b>Take a ticket</b> above the track. Earn its value for first place this leg, 1 for second or lose 1 otherwise.</p><p><b>Tap the pyramid.</b> Take a 1 EP ticket and move a camel with its passengers. The fifth die settles this leg. Play as many legs as needed until any camel crosses the finish line in either direction.</p><p><b>Tap a free space.</b> A spectator earns you 1 whenever hit. Cheer pushes the group one more step on top. Boo moves it back one, underneath.</p><p><b>Play a finish card</b> below the track onto First or Last. Earlier correct bets pay 8, 5, 3, 2, then 1. Wrong bets cost 1.</p><p>At six or more players, tap the handshake under your name to pair up for the leg to copy each other's best positive ticket. The first crossing in either direction ends the race.</p><a href="art/camelupRules.pdf" target="_blank">Read the full rules ↗</a>`,
   );
 }
 function savedRooms() {
@@ -278,22 +278,67 @@ function sendSignal(n) {
 function lobbyLocal() {
   local = true;
   names = [];
+  picks = [];
   lobby();
+}
+const characters = [
+  "Girl",
+  "Pilot",
+  "Lady",
+  "Gentleman",
+  "Flapper",
+  "Sultan",
+  "Traveler",
+  "Sneak",
+];
+function character(i) {
+  return assignCharacters(names.map((_, idx) => picks[idx] ?? null))[i] ?? i;
+}
+function pickerGrid(i, solo = false) {
+  return `<div class="picker">${characters
+    .map((label, c) => {
+      const taken = !solo && picks.some((v, j) => j !== i && v === c);
+      return `<button class="choice" aria-pressed="${(solo ? 0 : character(i)) === c}" aria-label="${label}" ${taken ? "disabled" : ""} onclick="pickCharacter(${i},${c},${solo})">${portrait(i, c)}<span>${label}</span></button>`;
+    })
+    .join("")}</div>`;
+}
+function pickCharacter(i, c, solo) {
+  if (solo) {
+    dlg
+      .querySelectorAll(".choice")
+      .forEach((el, j) => el.setAttribute("aria-pressed", String(j === c)));
+    return;
+  }
+  dlg.close();
+  if (local) {
+    picks[i] = c;
+    lobby();
+  } else act("character", c);
+}
+function pickFor(i) {
+  modal(
+    `<h2>Choose for ${names[i]}</h2>${pickerGrid(i)}<small>Reserved portraits are dimmed. Unclaimed portraits are assigned at the start.</small>`,
+  );
 }
 function testSetup() {
   modal(
-    `<h2>Playtest locally</h2><label>Seats <select id=count>${Array.from({ length: 7 }, (_, i) => `<option ${i === 2 ? "selected" : ""}>${i + 2}</option>`).join("")}</select></label><p>Play against computer opponents or take every turn yourself. No account, invitation or host password needed.</p><button class=primary onclick="beginTest(true)">Play against bots</button><button onclick="beginTest(false)">Control every seat</button>`,
+    `<h2>Playtest locally</h2><p>Your character</p>${pickerGrid(0, true)}<label>Seats <select id=count>${Array.from({ length: 7 }, (_, i) => `<option ${i === 2 ? "selected" : ""}>${i + 2}</option>`).join("")}</select></label><p>Play against computer opponents or take every turn yourself. No account, invitation or host password needed.</p><button class=primary onclick="beginTest(true)">Play against bots</button><button onclick="beginTest(false)">Control every seat</button>`,
   );
 }
 function beginTest(cpu) {
   const n = Number($("#count").value);
+  picks = [
+    Array.from(dlg.querySelectorAll(".choice")).findIndex(
+      (el) => el.getAttribute("aria-pressed") === "true",
+    ),
+  ];
   dlg.close();
   testing = local = true;
   bots = cpu;
   names = Array.from({ length: n }, (_, i) =>
     cpu ? (i ? "Bot " + i : "You") : "Player " + (i + 1),
   );
-  act("start", 0);
+  act("start");
 }
 function botMove() {
   const i = state.turn,
@@ -327,24 +372,34 @@ function manage(action) {
   );
 }
 function practiceGame() {
+  modal(
+    `<h2>Choose your character</h2>${pickerGrid(0, true)}<button class=primary onclick="startPractice()">Start practice</button>`,
+  );
+}
+function startPractice() {
+  picks = [
+    Array.from(dlg.querySelectorAll(".choice")).findIndex(
+      (el) => el.getAttribute("aria-pressed") === "true",
+    ),
+  ];
+  dlg.close();
   practice = local = true;
   names = ["You", "Nora"];
-  act("start", 0);
+  act("start");
 }
-function portrait(i) {
-  return `<span class=portrait style="background-image:url(art/cards/${decks[i]}Deck.jpg)"></span>`;
+function portrait(i, c = character(i)) {
+  return `<span class=portrait style="background-image:url(art/cards/${decks[c]}Deck.jpg)"></span>`;
 }
 function lobby() {
-  first = Math.min(first, Math.max(0, names.length - 1));
   const host = local || me === 0;
   app.innerHTML = `<section class="lobby paper"><h2>${local ? "Pass & play" : "Race lobby"} · ${names.length}/8</h2>
- ${local && names.length < 8 ? '<form class=row onsubmit="event.preventDefault();names.push(safe(extra.value));lobby()"><input id=extra aria-label="Player name" placeholder="Player name" maxlength=16 required><button>Add</button></form>' : ""}
+ ${local && names.length < 8 ? '<form class=row onsubmit="event.preventDefault();names.push(safe(extra.value));picks.push(null);lobby()"><input id=extra aria-label="Player name" placeholder="Player name" maxlength=16 required><button>Add</button></form>' : ""}
  ${!local && host ? '<label>Private invitation<input id=invite readonly onclick="this.select()"></label><button onclick="navigator.clipboard.writeText(invite.value).then(()=>toast(\'Link copied\')).catch(()=>invite.select())">Copy link</button>' : ""}
- <p>${!local && host && names.some((_, i) => !online.includes(i)) ? "Wait for offline guests or free their seats before starting." : host ? "Tap the youngest player to give them the first turn." : "Waiting for the host to start."}</p>
- ${names.map((n, i) => `<button class="seat ${host && first === i ? "active" : ""}" ${host ? "" : "disabled"} onclick="first=${i};lobby()">${portrait(i)}<span class=grow>${n}${!local && me === i ? " · You" : ""}${!local && !online.includes(i) ? " · Offline" : ""}</span>${host && first === i ? "Starts" : ""}</button>`).join("")}
+ <p>${!local && host && names.some((_, i) => !online.includes(i)) ? "Wait for offline guests or free their seats before starting." : host ? "Choose your character. Turn order and starting player are drawn at random." : "Waiting for the host to start."}</p>
+ ${names.map((n, i) => `<div class="seat">${portrait(i)}<span class=grow>${n}${!local && me === i ? " · You" : ""}${!local && !online.includes(i) ? " · Offline" : ""}</span>${local || i === me ? `<button onclick="pickFor(${i})">${picks[i] == null ? "Choose character" : "Change"}</button>` : ""}</div>`).join("")}
  ${!local && host ? names.map((n, i) => (i && !online.includes(i) ? `<button onclick="act('vacate',${i})">Free offline seat · ${n}</button>` : "")).join("") : ""}
- ${local && names.length ? '<button onclick="names.pop();lobby()">Remove last</button>' : ""}
- ${host && names.length >= 2 && (local || names.every((_, i) => online.includes(i))) ? `<button class=primary onclick="act('start',first)">Start race</button>` : ""}</section>`;
+ ${local && names.length ? '<button onclick="names.pop();picks.pop();lobby()">Remove last</button>' : ""}
+ ${host && names.length >= 2 && (local || names.every((_, i) => online.includes(i))) ? `<button class=primary onclick="act('start')">Start race</button>` : ""}</section>`;
   if ($("#invite")) $("#invite").value = location.href;
   $("#extra")?.focus();
 }
@@ -359,6 +414,7 @@ function act(...args) {
   if (args[0] === "end") {
     clearTimeout(botTimer);
     state = null;
+    picks = names.map(() => null);
     mode = "";
     cover = false;
     practice = testing = bots = false;
@@ -368,9 +424,10 @@ function act(...args) {
   }
   let next = structuredClone(state);
   if (args[0] === "start" || args[0] === "rematch" || args[0] === "restart")
-    next = start(names, first);
+    next = start(names);
   else if (!play(next, practice || bots ? state.turn : me, ...args))
     return toast("Choose a legal move");
+  if (!state) picks = assignCharacters(names.map((_, i) => picks[i] ?? null));
   queue.push({
     state: next,
     names,
@@ -400,6 +457,7 @@ async function pump() {
         console.warn("Skipped motion", e);
       }
     }
+    if (data.picks) picks = data.picks;
     ({ names, state, me, revision, online } = data);
     if (old && changed && (!state || !state.last)) dlg.close();
     if (changed) {
@@ -408,6 +466,7 @@ async function pump() {
       inspect = false;
     }
     if (!state) {
+      if (dlg.open && dlg.querySelector(".picker")) dlg.close();
       lobby();
       return;
     }
@@ -428,8 +487,16 @@ async function pump() {
     )
       cover = true;
     render();
+    if (changed && speed && state.last?.type === "pair")
+      document
+        .querySelectorAll(".handshake.paired")
+        .forEach((el) =>
+          el.animate([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], {
+            duration: 240 / speed,
+          }),
+        );
     if (changed && me === state.turn && !state.over) chime();
-    if (changed && old && speed)
+    if (changed && old && speed && !scored)
       state.players.forEach((p, i) => {
         if (p.cash !== old.players[i].cash)
           $("#seat" + i + " .money").animate(
@@ -440,7 +507,13 @@ async function pump() {
             { duration: 540 / speed },
           );
       });
-    if (scored && state.receipts?.length) receipt(0);
+    if (scored && state.receipts?.length) {
+      try {
+        if (speed && !document.hidden) await payLeg(state.receipts[0]);
+      } finally {
+        receipt(0);
+      }
+    }
     clearTimeout(botTimer);
     if ((bots || practice) && state.turn !== 0 && !state.over) {
       const rev = revision;
@@ -493,41 +566,6 @@ const camelWidth = 8.35,
 function stackLift(j) {
   return camelRise * j;
 }
-// Fan adjacent columns apart only when a tall stack runs into a bend above it.
-// Work in board-width percentages so the same spacing applies on phones.
-function stackOffsets(board) {
-  const columns = xy
-    .flatMap(([x, y], i) => {
-      const n = board[i + 1]?.length || 0;
-      return n
-        ? [
-            {
-              space: i + 1,
-              x: x / 5.14,
-              y: y / 5.14,
-              top: y / 5.14 - stackLift(n - 1),
-            },
-          ]
-        : [];
-    })
-    .sort((a, b) => a.x - b.x);
-  const offsets = Array(17).fill(0);
-  const gap = camelWidth * 0.91;
-  for (let pass = 0; pass < 6; pass++) {
-    for (let i = 0; i < columns.length; i++)
-      for (const b of columns.slice(i + 1)) {
-        const a = columns[i];
-        if (a.top >= b.y + gap || b.top >= a.y + gap) continue;
-        const amount =
-          gap - (b.x + offsets[b.space] - (a.x + offsets[a.space]));
-        if (amount <= 0) continue;
-        offsets[a.space] = Math.max(-4, offsets[a.space] - amount / 2);
-        offsets[b.space] = Math.min(4, offsets[b.space] + amount / 2);
-      }
-  }
-  return offsets;
-}
-
 function hopRoute(f) {
   const direction = Math.sign(f.via - f.from);
   const route = Array.from(
@@ -540,7 +578,6 @@ function hopRoute(f) {
 async function hopGroup(f, next) {
   const board = $(".track"),
     unit = board.clientWidth / 100;
-  const endOffsets = stackOffsets(next.board);
   const route = hopRoute(f),
     pieces = f.group.map((c) => $("#camel" + c));
   const origin = rect(pieces[0]),
@@ -571,11 +608,15 @@ async function hopGroup(f, next) {
     for (const [j, x] of route.entries()) {
       const final = j === route.length - 1;
       const [cx, cy] = rect(landing(x));
-      const below = final ? next.board[x].indexOf(f.group[0]) : 0;
-      const dx = cx - origin[0] + (final ? endOffsets[x] || 0 : 0) * unit,
+      // Intermediate stops use the untouched table. Only the destination uses
+      // the final stack order, including a possible insertion underneath.
+      const below = final
+        ? next.board[x].indexOf(f.group[0])
+        : (state.board[x]?.length ?? 0);
+      const dx = cx - origin[0],
         dy = cy - origin[1] - stackLift(below) * unit;
       const arc = Math.min(
-        4.4 * unit,
+        4.4 * unit + Math.abs(dy - v) * 0.34,
         Math.max(
           0,
           origin[1] +
@@ -590,7 +631,7 @@ async function hopGroup(f, next) {
         return {
           transform:
             "translate(" +
-            (u + (dx - u) * t) +
+            (u + (dx - u) * t * t * (3 - 2 * t)) +
             "px," +
             (v + (dy - v) * t - 4 * arc * t * (1 - t)) +
             "px)",
@@ -610,7 +651,7 @@ async function hopGroup(f, next) {
       ring.className = "landingRing";
       const area = board.getBoundingClientRect();
       ring.style.left = cx - area.left + "px";
-      ring.style.top = cy - area.top + unit * 2.8 + "px";
+      ring.style.top = cy - area.top + unit * (2.8 - stackLift(below)) + "px";
       board.append(ring);
       ring
         .animate(
@@ -623,7 +664,7 @@ async function hopGroup(f, next) {
         .finished.finally(() => ring.remove());
       if (!final)
         await new Promise((done) =>
-          setTimeout(done, (x === f.via ? 185 : 60) / rate),
+          setTimeout(done, (x === f.via ? 185 : below ? 115 : 60) / rate),
         );
     }
   } finally {
@@ -631,11 +672,11 @@ async function hopGroup(f, next) {
     pieces.forEach((el) => (el.style.visibility = ""));
   }
 }
-function camel(c, j, x, shift = 0) {
+function camel(c, j, x) {
   const [body, shade, nose] = palette[c],
     eye = c === 5 ? "#ffefd5" : "#29272b";
   const right = facesRight(c, x);
-  return `<svg id="camel${c}" class="animal" style="left:calc(50% + ${shift}cqw);width:${camelWidth}cqw;bottom:calc(50% + ${stackLift(j) - camelWidth / 2}cqw);--outline:${c === 5 ? "#fae4bd" : "#452613"}" viewBox="0 0 128 128" aria-hidden="true"><g transform="${right ? "translate(128 0) scale(-1 1)" : ""}"><path style="fill:${shade};" d="M62.87,81.8l-10.28,2.53c0,0,1.9,14.78,1.48,16.82c-0.42,2.04-2.18,9.57-2.75,10.14
+  return `<svg id="camel${c}" class="animal" style="left:50%;width:${camelWidth}cqw;bottom:calc(50% + ${stackLift(j) - camelWidth / 2}cqw);--outline:${c === 5 ? "#fae4bd" : "#452613"}" viewBox="0 0 128 128" aria-hidden="true"><g transform="${right ? "translate(128 0) scale(-1 1)" : ""}"><path style="fill:${shade};" d="M62.87,81.8l-10.28,2.53c0,0,1.9,14.78,1.48,16.82c-0.42,2.04-2.18,9.57-2.75,10.14
 	c-0.56,0.56-4.84,4.47-3.45,6.41c0.99,1.37,3.41,1.76,5.77,1.76c1.34,0,4.86-0.11,5.49-1.58c0.63-1.48,0.53-3.63,0.53-3.63
 	s4.12-8.66,4.54-11.19C64.63,100.53,62.87,81.8,62.87,81.8z"/>
 <path style="fill:${shade};" d="M88,88.21c0,0,2.25,10.56,1.9,12.46c-0.35,1.9-1.9,7.46-2.25,8.24c-0.35,0.77-3.8,5.3-1.69,6.83
@@ -775,13 +816,22 @@ function take(c) {
 function card(c) {
   const idx = [4, 2, 0, 3, 1][c],
     used = state.bets.flat().some(([i, k]) => i === me && k === c);
-  return `<button id=card${c} style="--angle:${(c - 2) * 4}deg;background-image:url(art/cards/${decks[me]}Deck.jpg);background-position:${(idx % 3) * 50}% ${Math.floor(idx / 3) * 100}%" class="card ${used ? "empty" : selected === c && mode === "card" ? "chosen" : can() ? "playable" : ""}" aria-label="${colors[c]} finish card${used ? " played" : ""}" ${used ? "disabled" : ""} onclick="if(can()&&!inspect)choose(mode==='card'&&selected===${c}?'':'card',${c});else finish(0)"><span>${used ? "Used" : colors[c]}</span></button>`;
+  return `<button id=card${c} style="--angle:${(c - 2) * 4}deg;background-image:url(art/cards/${decks[character(me)]}Deck.jpg);background-position:${(idx % 3) * 50}% ${Math.floor(idx / 3) * 100}%" class="card ${used ? "empty" : selected === c && mode === "card" ? "chosen" : can() ? "playable" : ""}" aria-label="${colors[c]} finish card${used ? " played" : ""}" ${used ? "disabled" : ""} onclick="if(can()&&!inspect)choose(mode==='card'&&selected===${c}?'':'card',${c});else finish(0)"><span>${used ? "Used" : colors[c]}</span></button>`;
 }
 function tile(i, d) {
-  let k = [7, 1, 4, 3, 5, 6, 0, 2][i];
+  const k = {
+    girl: 1,
+    pilot: 4,
+    lady: 2,
+    mustache: 3,
+    flapper: 0,
+    sultan: 6,
+    woman: 7,
+    sneak: 5,
+  }[decks[character(i)]];
   return `<span class=tile style="display:block;background-image:url(art/cards/${d === -1 ? "boo" : "cheer"}Deck.jpg);background-position:${((k % 4) * 100) / 3}% ${k >= 4 ? 100 : 0}%"><span>${d ? "#" + (i + 1) + (d > 0 ? " +1" : " −1") : "Tile"}</span></span>`;
 }
-function space(x, offset) {
+function space(x) {
   const stack = state.board[x] || [],
     owner = state.players.findIndex((p) => p.tile?.x === x),
     available = can() && legal(state, me, x);
@@ -796,7 +846,7 @@ function space(x, offset) {
       : available
         ? "Place spectator"
         : "Empty";
-  return `<button id=space${x} class="spot ${(mode === "tile" && available) || (mode === "space" && selected === x) ? "target" : ""}" style="${slot(x)}" aria-label="Space ${x}, ${desc}" title="${desc}" onclick="tapSpace(${x})">${stack.map((c, j) => camel(c, j, x, offset)).join("")}${owner >= 0 ? tile(owner, state.players[owner].tile.d) : ""}${
+  return `<button id=space${x} class="spot ${(mode === "tile" && available) || (mode === "space" && selected === x) ? "target" : ""}" style="${slot(x)}" aria-label="Space ${x}, ${desc}" title="${desc}" onclick="tapSpace(${x})">${stack.map((c, j) => camel(c, j, x)).join("")}${owner >= 0 ? tile(owner, state.players[owner].tile.d) : ""}${
     stack.length >= 3
       ? "<span class=tall>" +
         stack
@@ -841,14 +891,48 @@ function roll() {
       "</p>",
   );
 }
+function heldTicket([c, v]) {
+  const roll = c === 5;
+  const idx = roll ? 0 : ticketFace(colors[c], v);
+  const code = roll ? "△1" : letters[c] + v;
+  const style = roll
+    ? ""
+    : `background-position:${(idx % 5) * 25}% ${Math.floor(idx / 5) * 50}%`;
+  return `<span class="held ${roll ? "rollTicket" : ""}" style="${style}" aria-label="${roll ? "Pyramid" : colors[c]} · ${v} EP"><b>${code}</b></span>`;
+}
+function partnership(i) {
+  if (names.length < 6) return "";
+  const other = state.players[i].partner;
+  const k = [2, 5, 3, 4, 1, 0, 7, 6][character(other ?? i)];
+  const label = other === null ? "Available" : "Partner · " + names[other];
+  const style = `background-image:url(art/cards/partner${other === null ? "Front" : "Back"}.jpg);background-position:${((k % 4) * 100) / 3}% ${k >= 4 ? 100 : 0}%`;
+  return `<span class="held handshake ${other === null ? "available" : "paired"}" style="${style}" aria-label="${label}"><b>${label}</b></span>`;
+}
+function seatAction(event, i) {
+  if (mode === "pair" && i !== me && state.players[i].partner === null)
+    return act("pair", i);
+  if (
+    event.target.closest(".handshake") &&
+    can() &&
+    me === i &&
+    !inspect &&
+    state.players[i].partner === null
+  )
+    return choose("pair");
+  player(i);
+}
 function seat(p, i) {
   const eligible = mode === "pair" && i !== me && p.partner === null;
-  return `<button id=seat${i} class="seat ${state.turn === i && !state.over ? "active" : ""} ${eligible ? "target" : ""}" onclick="${eligible ? `act('pair',${i})` : `player(${i})`}">${portrait(i)}<span class=grow>#${i + 1} ${p.name}${i === me && !local ? " · You" : ""}<small>${!local && !online.includes(i) ? "Offline · " : ""}${p.partner !== null ? "↔ #" + (p.partner + 1) + " " : ""}${p.tickets.map(([c, v]) => (c === 5 ? "△1" : chip(c, letters[c] + v))).join(" ") || "No tickets"}</small></span><span class=money><img alt="Coins" src="art/tokens/1pound.jpg">${p.cash}</span></button>`;
+  const marker =
+    i === state.first
+      ? '<img class="starter" src="art/tokens/firstplayer.png" alt="First player this leg" title="First player this leg">'
+      : "";
+  return `<button id=seat${i} class="seat ${state.turn === i && !state.over ? "active" : ""} ${eligible ? "target" : ""}" onclick="seatAction(event,${i})"><span class=identity>${portrait(i)}${marker}</span><span class=grow>#${i + 1} ${p.name}${i === me && !local ? " · You" : ""}<small>${!local && !online.includes(i) ? "Offline · " : ""}${p.partner !== null ? "↔ #" + (p.partner + 1) : ""}</small><span class=stubs>${partnership(i)}${p.tickets.map(heldTicket).join("")}</span></span><span class=money><img alt="Coins" src="art/tokens/1pound.jpg"><b>${p.cash}</b></span></button>`;
 }
 function player(i) {
   const p = state.players[i];
   modal(
-    `<h2>${p.name} · ${p.cash} EP</h2>${p.tickets.map(([c, v]) => `<p>${c === 5 ? "Pyramid" : colors[c]} ticket · ${v}</p>`).join("") || "No tickets yet."}<p>${p.tile ? "Spectator at " + p.tile.x : "Spectator in hand"}</p>Finish cards played · ${state.bets.flat().filter(([j]) => j === i).length}`,
+    `<h2>${p.name} · ${p.cash} EP</h2>${names.length >= 6 ? `<p>${p.partner !== null ? "Partner · " + names[p.partner] : can() && i === me ? "<button onclick=\"popup.close();choose('pair')\">Choose a partner</button>" : "Partnership available"}</p>` : ""}${p.tickets.map(([c, v]) => `<p>${c === 5 ? "Pyramid" : colors[c]} ticket · ${v}</p>`).join("") || "No tickets yet."}<p>${p.tile ? "Spectator at " + p.tile.x : "Spectator in hand"}</p>Finish cards played · ${state.bets.flat().filter(([j]) => j === i).length}`,
   );
 }
 function render() {
@@ -856,7 +940,6 @@ function render() {
     s = state,
     p = s.players[me],
     r = rank(s);
-  const offsets = stackOffsets(s.board);
   const prompt = s.over
     ? "Race complete"
     : inspect
@@ -887,17 +970,17 @@ function render() {
          )
          .join("")
      : ""
- }${xy.map((_, j) => space(j + 1, offsets[j + 1])).join("")}
+ }${xy.map((_, j) => space(j + 1)).join("")}
  <button id=pyramid class="pyramid ${can() && !mode ? "playable" : ""}" aria-label="Roll pyramid for a 1 EP ticket" onclick="roll()">${pyramid}<span class=mini>${can() && !mode ? "Roll · +1" : "Pyramid"}</span></button>
  <button class=rolls aria-label="Pyramid tickets" onclick="roll()" title="Roll the pyramid · ${Math.max(0, state.dice.length - 1)} tickets left"></button>
  ${(s.rolled || []).map(parkedDie).join("")}
  <button class=order onclick="positions()" aria-label="Race order ${r.map((c) => colors[c]).join(", ")}">⚑ ${r.map((c) => chip(c)).join("")}</button>
  ${mode === "space" ? `<div class=popupTile><b>Space ${selected} · Earn 1 EP when hit</b><br><button class=primary onclick="act('tile',selected,1)">Cheer +1<br><small>On top</small></button><button class=secondary onclick="act('tile',selected,-1)">Boo −1<br><small>Underneath</small></button><button onclick="choose()">Cancel</button></div>` : ""}</div>
- <div class=hand>${racers.map(card).join("")}<button class="tileButton ${p.tile ? "muted" : ""}" onclick="if(can()&&!inspect)choose('tile');else guide()" aria-label="Place spectator tile">${tile(me, 0)}</button>${names.length >= 6 && p.partner === null && can() ? `<button class=secondary aria-label="Choose partner" onclick="choose('pair')">🤝</button>` : ""}</div>
+ <div class=hand>${racers.map(card).join("")}<button class="tileButton ${p.tile ? "muted" : ""}" onclick="if(can()&&!inspect)choose('tile');else guide()" aria-label="Place spectator tile">${tile(me, 0)}</button></div>
  <div class="caption ${practice || mode ? "guide" : ""}">${practice ? lesson() : mode === "card" ? "Tap the upper left pile for first or the upper right pile for last." : s.log[0] || "Take a ticket above, roll the pyramid, tap a space or play a card below."}</div>
  ${cover ? `<div class=private><h2>Pass to ${names[me]}</h2><button class=primary onclick="cover=false;render()">Show my hand</button></div>` : ""}
  </section><aside class=rack><div class=row><b class=grow>${s.over ? "Final scores" : "At the table"}</b><button onclick="positions()">Race order</button></div>
- ${s.players.map(seat).join("")}
+ ${(s.order ?? s.players.map((_, i) => i)).map((i) => seat(s.players[i], i)).join("")}
  <div class=toolbar>${local || me === 0 ? `<button onclick="manage('restart')">Restart</button><button onclick="manage('end')">End game</button>` : ""}<button onclick="choose();inspect=true;render()">Inspect</button>${s.receipts?.length ? '<button onclick="receipt(0)">Scores</button>' : ""}${s.over ? rematch() : ""}${!local ? `<button onclick="choose('ping')">Ping</button><button onclick="recovery()">Seat backup</button><button onclick="navigator.clipboard.writeText(location.href).then(()=>toast('Room link copied'))">Link</button>` : ""}</div>
  ${!local && !muted ? `<div class=toolbar>${emojis.map((v, i) => `<button onclick="sendSignal(${i})">${v}</button>`).join("")}</div>` : ""}
  <div class=history aria-label="Race history">${s.log.map((l) => `<div>${l}</div>`).join("") || "The top camel leads a tie."}</div></aside></div>`;
@@ -944,6 +1027,101 @@ function rematch() {
   const votes = state.votes || [];
   return `<button class=primary ${votes.includes(me) ? "disabled" : ""} onclick="popup.close();act('rematch')">${local ? "Race again" : "Rematch " + votes.length + "/" + names.length}</button>`;
 }
+// Tile awards already moved during play. Transfer only the leg settlement,
+// using the capped total so a player never pays coins they do not have.
+async function payLeg(a) {
+  const rate = speed;
+  const compact =
+    a.rows.some((_, i) => {
+      const box = $("#seat" + i + " .money").getBoundingClientRect();
+      return box.bottom > innerHeight || box.top < 0 || box.width === 0;
+    }) || innerWidth < 1050;
+  const bank = document.createElement("div");
+  bank.className = "settlement" + (compact ? " compact" : "");
+  const order = state.order ?? names.map((_, i) => i);
+  bank.innerHTML = `<b>Leg ${a.leg} · Payouts</b><img src="art/tokens/5pound.jpg" alt="Bank">${compact ? order.map((i) => `<div class=seat id="settle${i}">${portrait(i)}<span class=grow>${names[i]}</span><span class=money><img alt="EP" src="art/tokens/1pound.jpg"><b></b></span></div>`).join("") : ""}`;
+  document.body.append(bank);
+  const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms / rate));
+  try {
+    const jobs = order.map(async (i, idx) => {
+      const row = a.rows[i],
+        before = row.open + row.tile,
+        delta = row.total - before;
+      const pile = $((compact ? "#settle" : "#seat") + i + " .money");
+      const balance = pile.querySelector("b");
+      balance.textContent = before;
+      const tag = document.createElement("span");
+      tag.className = "delta" + (delta < 0 ? " loss" : "");
+      tag.textContent = (delta > 0 ? "+" : "") + delta;
+      pile.prepend(tag);
+      try {
+        await wait(idx * 160);
+        tag.animate(
+          [
+            { opacity: 0, transform: "translateY(8px)" },
+            { opacity: 1, transform: "translateY(-3px)" },
+            { opacity: 1, transform: "none" },
+          ],
+          { duration: 360 / rate },
+        );
+        if (!delta) return;
+        const source = rect(bank.querySelector("img")),
+          target = rect(pile.querySelector("img"));
+        const [[x, y], [dx, dy]] =
+          delta > 0 ? [source, target] : [target, source];
+        const amount = Math.abs(delta),
+          fives = Math.floor(amount / 5);
+        const coins = [...Array(fives).fill(5), ...Array(amount % 5).fill(1)];
+        let cash = before;
+        await Promise.all(
+          coins.map(async (v, j) => {
+            await wait(j * 85);
+            const coin = document.createElement("img");
+            coin.src = "art/tokens/" + v + "pound.jpg";
+            coin.alt = "";
+            coin.className = "bankCoin";
+            coin.style.left = x - 13.5 + "px";
+            coin.style.top = y - 13.5 + "px";
+            document.body.append(coin);
+            const frames = Array.from({ length: 18 }, (_, k) => {
+              const t = k / 17;
+              return {
+                transform: `translate(${(dx - x) * t}px,${(dy - y) * t - Math.sin(Math.PI * t) * 42}px) rotate(${t * 360}deg)`,
+              };
+            });
+            try {
+              await coin.animate(frames, {
+                duration: 470 / rate,
+                easing: "ease-in-out",
+              }).finished;
+            } finally {
+              coin.remove();
+            }
+            cash += Math.sign(delta) * v;
+            balance.textContent = cash;
+            balance.animate(
+              [{ transform: "scale(1.3)" }, { transform: "none" }],
+              { duration: 210 / rate },
+            );
+            if (j === 0) chime(delta > 0 ? 780 : 290);
+          }),
+        );
+      } finally {
+        balance.textContent = row.total;
+      }
+    });
+    await Promise.all(jobs);
+    await wait(480);
+  } finally {
+    bank.remove();
+    state.players.forEach((p, i) => {
+      const pile = $("#seat" + i + " .money");
+      pile.querySelector(".delta")?.remove();
+      pile.querySelector("b").textContent = p.cash;
+    });
+  }
+}
+
 function receipt(j) {
   const a = state.receipts[j],
     end = state.over && !j,
@@ -1170,8 +1348,11 @@ async function animateMove(m, next) {
       m.i === me ? $(".hand .tile") : seatEl.querySelector(".portrait"),
       $("#space" + m.c),
     );
-  else if (m.type === "pair")
-    await fly(seatEl.querySelector(".portrait"), $("#seat" + m.c));
+  else if (m.type === "pair") {
+    const a = seatEl.querySelector(".handshake"),
+      b = $("#seat" + m.c + " .handshake");
+    if (a && b) await Promise.all([fly(a, b, true), fly(b, a, true)]);
+  }
 }
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && !dlg.open && state) choose();

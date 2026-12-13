@@ -123,3 +123,21 @@ assert.deepEqual(
   hopRoute({ from: 14, via: 12, to: 11, n: 2, delta: 1 }),
   [13, 12, 11],
 );
+
+const { assignCharacters } = require("./game.js");
+assert.deepEqual(assignCharacters([null, 0, 4, null]), [1, 0, 4, 2]);
+for (let count = 2; count <= 8; count++) {
+  const race = start(Array(count).fill("Seat"));
+  assert.deepEqual(
+    [...race.order].sort(),
+    Array.from({ length: count }, (_, i) => i),
+  );
+  assert.equal(race.first, race.turn);
+  race.board = { 1: [0, 1, 2, 3, 4], 16: [5, 6] };
+  for (let i = 0; i < 5; i++) {
+    const expected = race.order[(race.order.indexOf(race.turn) + 1) % count];
+    assert(play(race, race.turn, "roll"));
+    assert.equal(race.turn, expected);
+  }
+  assert.equal(race.first, race.turn);
+}

@@ -3,17 +3,17 @@
 
 Online play uses Cloudflare Workers and Turnstile. Pass & play works without it.
 
-Choose Host online and enter the family password. Share only the invitation URL. Guests complete Turnstile and choose a name. The youngest player starts. Bookmark the room URL and reopen it in the same browser profile to reconnect. Use Seat backup to save your private code before changing devices. Open the invitation in the new browser and select Restore my seat. Keep the code private because it grants control of that seat. Other players can continue until an absent player's turn.
+Choose Host online and enter the family password. Share only the invitation URL. Guests complete Turnstile and choose a name. Choose a character in the lobby. The game shuffles turn order and picks a random starter. The camel token marks each leg’s first player. Bookmark the room URL and reopen it in the same browser profile to reconnect. Use Seat backup to save your private code before changing devices. Open the invitation in the new browser and select Restore my seat. Keep the code private because it grants control of that seat. Other players can continue until an absent player's turn.
 
 ## Playing at the table
 
-Choose Learn by playing to try a guided race against a practice player who rolls each turn. On your turn, take a ticket above the track, tap the pyramid, select an empty space and choose a side, or play a card from your hand onto First or Last. At six or more seats, choose the handshake and a portrait to pair up. Use Cancel or Escape before committing a selection.
+Choose Learn by playing to try a guided race against a practice player who rolls each turn. On your turn, take a ticket above the track, tap the pyramid, select an empty space and choose a side, or play a card from your hand onto First or Last. At six or more seats, tap the handshake card under your name and select an available player to pair up. Use Cancel or Escape before committing a selection.
 
 Tap a stack to read its order. Inspect lets you review a ticket without taking it. Scores reopens past leg receipts. Settings controls sound, reduced motion, reactions and privacy between local turns. In an online room everyone must vote to race again. Rooms created before the interface update have no receipts for earlier legs.
 
 ## Table options and playtesting
 
-Select Playtest for 2–8 seats on one device. Play against bots keeps your hand private while simulated players choose legal moves. Control every seat hands you each successive turn, including private choices. Bots use simple heuristics. Settings can enable piece labels, select the original scan, and reduce motion for faster tests. The default board uses an AI restoration of the supplied scan, which changes some illustrated details.
+Select Playtest for 2–8 seats on one device. Play against bots keeps your hand private while simulated players choose legal moves. Control every seat hands you each successive turn, including private choices. Bots use simple heuristics. Settings can enable piece labels, select the original scan, and reduce motion for faster tests. The board uses a generated patch of sand to cover the MR lettering. The default board uses an AI restoration of the supplied scan, which changes some illustrated details.
 
 The host can restart with the same seats or end an unfinished game to return everyone to the lobby. Neither operation awards a winner. A normal race has no leg limit. Five dice settle one leg. A camel crossing in either direction immediately triggers the final settlement.
 

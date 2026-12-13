@@ -2,7 +2,15 @@ const colors = ["Blue", "Green", "Red", "Yellow", "Purple", "Black", "White"],
   racers = [0, 1, 2, 3, 4];
 const pick = (a) => a[Math.floor(Math.random() * a.length)],
   die = () => pick([1, 2, 3]);
+// Unclaimed characters are previews. Only explicit choices reserve a portrait.
+function assignCharacters(picks) {
+  const available = Array.from({ length: 8 }, (_, i) => i).filter(
+    (i) => !picks.includes(i),
+  );
+  return picks.map((c) => c ?? available.shift());
+}
 function reset(s) {
+  s.first = s.turn;
   s.rolled = [];
   s.dice = [...racers, 5];
   s.stock = racers.map(() => [5, 3, 2, 2]);
@@ -10,7 +18,17 @@ function reset(s) {
     Object.assign(p, { tickets: [], tile: null, partner: null });
 }
 function start(names, turn) {
+  // Keep seat IDs stable for private cards, partners and reconnections.
+  const order = names.map((_, i) => i);
+  if (turn === undefined) {
+    for (let i = order.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [order[i], order[j]] = [order[j], order[i]];
+    }
+    turn = pick(order);
+  }
   let s = {
+    order,
     players: names.map((name) => ({ name, cash: 3 })),
     first: turn,
     turn,
@@ -219,9 +237,12 @@ function play(s, i, type, c, d) {
   };
   delete s.flight;
   if (msg) s.log.unshift(p.name + msg);
-  s.turn = (i + 1) % ps.length;
+  s.turn = s.order
+    ? s.order[(s.order.indexOf(i) + 1) % ps.length]
+    : (i + 1) % ps.length;
   if (end || s.dice.length <= 1) settle(s, end);
   s.log.length = Math.min(50, s.log.length);
   return true;
 }
-if (typeof module !== "undefined") module.exports = { start, play };
+if (typeof module !== "undefined")
+  module.exports = { start, play, assignCharacters };

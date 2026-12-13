@@ -4,19 +4,30 @@
     name="viewport"
     content="width=device-width,initial-scale=1"
   /><title>Camel Up · Second Edition</title>
-  <link rel="stylesheet" href="table.css?v=9" />
-  <header>
-    <button class="brand" onclick="home()">Camel Up <em>Ⅱ</em></button>
-    <div id="tools">
-      <button onclick="guide()">How to play</button
-      ><button onclick="options()">Settings</button>
-    </div>
-  </header>
+  <link rel="stylesheet" href="table.css?v=10" />
+  <nav id="rail" aria-label="Table menu">
+    <button class="brand" onclick="home()" aria-label="Camel Up home">
+      <img src="art/tokens/firstplayer.png" alt="" /><span>Camel Up</span>
+    </button>
+    <button onclick="guide()" aria-label="How to play">
+      <svg viewBox="0 0 24 24">
+        <path d="M12 6Q8 3 2 5V20Q7 18 12 21Q17 18 22 20V5Q16 3 12 6V21" /></svg
+      ><span>How to play</span>
+    </button>
+    <button onclick="options()" aria-label="Settings">
+      <svg viewBox="0 0 24 24">
+        <path d="M2 6H8M12 6H22M2 12H14M18 12H22M2 18H5M9 18H22" />
+        <circle cx="10" cy="6" r="2" />
+        <circle cx="16" cy="12" r="2" />
+        <circle cx="7" cy="18" r="2" /></svg
+      ><span>Settings</span>
+    </button>
+  </nav>
   <div id="status" role="status"></div>
   <main id="app"></main>
   <dialog id="popup"></dialog>
   <div id="toast" role="status"></div>
   <script src="config.js"></script>
-  <script src="game.js?v=6"></script>
-  <script src="table.js?v=9"></script>
+  <script src="game.js?v=10"></script>
+  <script src="table.js?v=10"></script>
 </html>
