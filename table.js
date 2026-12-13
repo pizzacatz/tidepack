@@ -1002,6 +1002,14 @@ function markOverlaps() {
       },
     ];
   });
+  // Paint back to front by the base of each stack. Keep the DOM in track
+  // order for keyboard navigation and preserve passenger order within a spot.
+  stacks.sort((a, b) => a.y - b.y);
+  const layers = stacks.map((s) => s.spot);
+  const finish = board.querySelector(".spot:not([id])");
+  if (finish) layers.push(finish);
+  layers.sort((a, b) => parseFloat(a.style.top) - parseFloat(b.style.top));
+  layers.forEach((spot, i) => spot.style.setProperty("--stack-depth", i));
   const pending = new Set(stacks);
   const clusters = [];
   for (const first of pending) {
@@ -1502,8 +1510,14 @@ async function payLeg(a) {
           : ["1st", "2nd", "3rd", "4th", "5th"][rank] + " · " + colors[kind];
       status.textContent = title + (payments.length ? "" : " · No bets");
       const camels = losses ? a.order.slice(2) : rank >= 0 ? [kind] : [];
-      for (const c of camels) {
-        const original = $("#camel" + c);
+      const pieces = camels.map((c) => $("#camel" + c));
+      pieces.sort(
+        (a, b) =>
+          parseFloat(a.parentElement.style.top) -
+            parseFloat(b.parentElement.style.top) ||
+          b.getBoundingClientRect().top - a.getBoundingClientRect().top,
+      );
+      for (const original of pieces) {
         const bounds = original.getBoundingClientRect(),
           area = track.getBoundingClientRect();
         const spotlight = original.cloneNode(true);
