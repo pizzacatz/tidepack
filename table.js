@@ -831,6 +831,68 @@ function tile(i, d) {
   }[decks[character(i)]];
   return `<span class=tile style="display:block;background-image:url(art/cards/${d === -1 ? "boo" : "cheer"}Deck.jpg);background-position:${((k % 4) * 100) / 3}% ${k >= 4 ? 100 : 0}%"><span>${d ? "#" + (i + 1) + (d > 0 ? " +1" : " −1") : "Tile"}</span></span>`;
 }
+// Compare individual passengers in the printed board's coordinate system.
+function markOverlaps() {
+  const size = camelWidth * 5.14;
+  const groups = xy.flatMap(([x, y], i) => {
+    const stack = state.board[i + 1];
+    if (!stack?.length) return [];
+    const pieces = stack.map((c, j) => ({ c, top: y - stackLift(j) * 5.14 }));
+    return [{ x, y, pieces, spot: $("#space" + (i + 1)), neighbors: [] }];
+  });
+  for (const a of groups)
+    for (const b of groups) {
+      if (a === b || Math.abs(a.x - b.x) >= size) continue;
+      if (
+        a.pieces.some((p) =>
+          b.pieces.some((q) => Math.abs(p.top - q.top) < size),
+        )
+      ) {
+        a.neighbors.push(b);
+      }
+    }
+  const colors = ["#34f6ff", "#ff57cf", "#fff34d"];
+  for (const a of groups) {
+    if (!a.neighbors.length) continue;
+    a.color = colors.find(
+      (color) => !a.neighbors.some((b) => b.color === color),
+    );
+    const id = "edge" + a.spot.id;
+    const shapes = a.pieces
+      .map(
+        ({ c, top }) =>
+          `<g transform="translate(${a.x - size / 2} ${top - size / 2}) scale(${size / 128})">${$("#camel" + c).innerHTML}</g>`,
+      )
+      .join("");
+    const board = $(".track");
+    board.insertAdjacentHTML(
+      "beforeend",
+      `<svg aria-hidden="true" class="ghostStack" viewBox="0 0 514 600" style="color:${a.color}">
+      <defs><filter id="${id}" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB">
+        <feMorphology in="SourceAlpha" operator="dilate" radius="2.4" result="wide"/>
+        <feMorphology in="SourceAlpha" operator="dilate" radius="1.45" result="thin"/>
+        <feFlood flood-color="#21152e"/><feComposite in2="wide" operator="in" result="dark"/>
+        <feFlood flood-color="${a.color}"/><feComposite in2="thin" operator="in"/>
+        <feComposite in2="dark" operator="over"/><feComposite in2="SourceAlpha" operator="out"/>
+      </filter></defs>
+      <g fill="none"><circle cx="${a.x}" cy="${a.y}" r="23" stroke="#21152e" stroke-width="3.2"/><circle cx="${a.x}" cy="${a.y}" r="23" stroke="currentColor" stroke-width="1.65"/></g>
+      <g filter="url(#${id})">${shapes}</g>
+    </svg>`,
+    );
+    a.overlay = board.lastElementChild;
+    function highlight(active) {
+      a.spot.classList.toggle("litStack", active);
+      for (const b of a.neighbors) {
+        b.spot.classList.toggle("dimStack", active);
+        b.overlay.classList.toggle("dimStack", active);
+      }
+    }
+    for (const event of ["pointerenter", "pointerleave", "focus", "blur"])
+      a.spot.addEventListener(event, () =>
+        highlight(a.spot.matches(":hover,:focus-visible")),
+      );
+  }
+}
 function space(x) {
   const stack = state.board[x] || [],
     owner = state.players.findIndex((p) => p.tile?.x === x),
@@ -995,6 +1057,7 @@ function render() {
  <div class=toolbar>${local || me === 0 ? `<button onclick="manage('restart')">Restart</button><button onclick="manage('end')">End game</button>` : ""}<button onclick="choose();inspect=true;render()">Inspect</button>${s.receipts?.length ? '<button onclick="receipt(0)">Scores</button>' : ""}${s.over ? rematch() : ""}${!local ? `<button onclick="choose('ping')">Ping</button><button onclick="recovery()">Seat backup</button><button onclick="navigator.clipboard.writeText(location.href).then(()=>toast('Room link copied'))">Link</button>` : ""}</div>
  ${!local && !muted ? `<div class=toolbar>${emojis.map((v, i) => `<button onclick="sendSignal(${i})">${v}</button>`).join("")}</div>` : ""}
  <div class=history aria-label="Race history">${s.log.map((l) => `<div>${l}</div>`).join("") || "The top camel leads a tie."}</div></aside></div>`;
+  markOverlaps();
   if (focus) document.getElementById(focus)?.focus({ preventScroll: true });
 }
 function lesson() {
