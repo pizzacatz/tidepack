@@ -602,14 +602,18 @@ async function openRace() {
     opening = { placed: {}, skip: false };
   const layout = $(".layout");
   layout.classList.add("opening");
-  bar.innerHTML =
-    '<b>Starting grid</b><span></span><button type="button">Skip setup</button>';
+  bar.innerHTML = "<b>Starting grid</b><span></span>";
+  const banner = document.createElement("div");
+  banner.className = "setupBanner";
+  banner.innerHTML =
+    '<strong>Setting up the game</strong><span role="status"></span><button type="button">Skip setup</button>';
+  track.append(banner);
   const skip = () => {
     opening.skip = true;
     for (const a of track.getAnimations({ subtree: true }))
       if (a.effect.getComputedTiming().endTime !== Infinity) a.finish();
   };
-  bar.querySelector("button").onclick = skip;
+  banner.querySelector("button").onclick = skip;
   const onHide = () => {
     if (document.hidden) skip();
   };
@@ -622,7 +626,13 @@ async function openRace() {
         to = c < 5 ? n : 17 - n;
       const flight = { group: [c], n, from, to, via: to };
       const status = bar.querySelector("span");
-      status.textContent = "Roll " + (j + 1) + " of 7";
+      banner.querySelector("span").textContent =
+        "Roll " + (j + 1) + " of " + state.opening.length;
+      banner.style.setProperty(
+        "--progress",
+        (100 * (j + 1)) / state.opening.length + "%",
+      );
+      status.textContent = "Rolling…";
       const die = await dispense(flight, opening);
       if (opening.skip) break;
       status.textContent = colors[c] + " · " + n + " → " + to;
