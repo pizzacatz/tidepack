@@ -1626,3 +1626,176 @@ body {
 .held.flying b {
   display: none;
 }
+
+/* An enlarged view uses the original sprite coordinates, independent of card rotation. */
+#cardPreview {
+  position: fixed;
+  z-index: 100;
+  pointer-events: none;
+  padding: 6px 6px 10px;
+  background: #0a252b;
+  color: #fff4d5;
+  border: 1px solid #e4b260;
+  border-radius: 14px;
+  box-shadow: 0 12px 36px #0008;
+  text-align: center;
+}
+#cardPreview > div {
+  background-repeat: no-repeat;
+  border-radius: 9px;
+  margin-bottom: 8px;
+}
+#cardPreview small:not(:empty) {
+  display: block;
+  color: #ffce71;
+  line-height: 1.5;
+}
+#cardPreview:not([hidden]) {
+  animation: revealCard 0.13s ease-out;
+}
+@keyframes revealCard {
+  from {
+    opacity: 0;
+    scale: 0.97;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #cardPreview:not([hidden]) {
+    animation: none;
+  }
+}
+body:has(#cardPreview:not([hidden])) .held b {
+  display: none;
+}
+.partnerPlay {
+  padding: 0;
+  border: 0;
+  height: 96%;
+  aspect-ratio: 0.65;
+  box-shadow: 0 3px 7px #0006;
+}
+.partnerPlay .held {
+  width: 100%;
+  height: 100%;
+  border-radius: 6%;
+}
+.partnerPlay .handshake b {
+  display: none;
+}
+.crowded .rack {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  grid-auto-rows: max-content;
+}
+.crowded .rack > :not(.seat) {
+  grid-column: 1/-1;
+}
+.crowded .rack .seat {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 6px;
+  padding: 8px;
+  align-content: start;
+  align-items: center;
+}
+.crowded .rack .seat .grow {
+  display: contents;
+}
+.crowded .rack .seat .money {
+  grid-column: 3;
+  grid-row: 1;
+  gap: 3px;
+  font-size: 15px;
+}
+.crowded .rack .seat .money img {
+  width: 18px;
+}
+.crowded .rack .seat .stubs,
+.crowded .rack .seat small {
+  grid-column: 1/-1;
+  margin: 0;
+}
+.crowded .rack .seat small:empty {
+  display: none;
+}
+.crowded .rack .held {
+  width: 22px;
+}
+.crowded .rack .history {
+  max-height: 28dvh;
+}
+@media (min-width: 1050px) and (min-height: 610px) {
+  .crowded.layout {
+    --usable: calc(100vw - var(--rail) - 48px);
+    --board: min(calc((100dvh - 22px) * 0.85666), calc(var(--usable) * 0.52));
+    --free: calc(var(--usable) - var(--board));
+    grid-template-columns: min(415px, calc(var(--free) * 0.415)) var(
+        --board
+      ) min(650px, calc(var(--free) * 0.585));
+    gap: 14px;
+  }
+  .crowded .hand {
+    gap: clamp(7px, 0.72vw, 15px);
+    padding: 14px 0;
+  }
+  .hand .partnerPlay {
+    width: 100%;
+    height: auto;
+  }
+  .crowded .hand .tileButton {
+    width: 85%;
+    grid-column: 2;
+  }
+  .crowded .rack {
+    padding: 10px;
+    gap: 8px;
+  }
+  .crowded .rack .seat {
+    font-size: clamp(13px, 0.87vw, 17px);
+    overflow-wrap: anywhere;
+  }
+  .crowded .rack .portrait {
+    width: clamp(30px, 2.2vw, 48px);
+  }
+}
+@media (max-width: 1450px) {
+  .crowded .rack .seat {
+    padding: 6px;
+    gap: 4px;
+  }
+  .crowded .rack .seat .money {
+    font-size: 13px;
+    display: flex;
+  }
+  .crowded .rack .seat .money img {
+    width: 15px;
+  }
+  .crowded .rack .held {
+    width: 18px;
+  }
+}
+@media (max-width: 1049px), (max-height: 609px) {
+  .crowded .hand {
+    gap: 1.6%;
+  }
+  .crowded .hand .partnerPlay,
+  .crowded .hand .card {
+    width: 11.6%;
+    height: auto;
+    max-width: 64px;
+  }
+  .crowded .hand .tileButton {
+    height: auto;
+    width: 14%;
+    margin: 0;
+  }
+  .crowded .rack .seat {
+    overflow-wrap: anywhere;
+  }
+}

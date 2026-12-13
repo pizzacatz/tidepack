@@ -7,7 +7,7 @@ Choose Host online and enter the family password. Share only the invitation URL.
 
 ## Playing at the table
 
-Choose Learn by playing to try a guided race against a practice player who rolls each turn. On your turn, take a ticket above the track, tap the pyramid, select an empty space and choose a side, or play a card from your hand onto First or Last. At six or more seats, tap the handshake card under your name and select an available player to pair up. Use Cancel or Escape before committing a selection.
+Choose Learn by playing to try a guided race against a practice player who rolls each turn. On your turn, take a ticket above the track, tap the pyramid, select an empty space and choose a side, or play a card from your hand onto First or Last. Hover over any card, ticket or tile to see the original artwork enlarged. On touch screens, press and hold to preview, then release to dismiss. At six or more seats, use the handshake in your hand and select an available player to pair up. Player panels are arranged in turn order from left to right across two columns. Use Cancel or Escape before committing a selection.
 
 Tap a stack to read its order. Inspect lets you review a ticket without taking it. Scores reopens past leg receipts. Settings controls sound, reduced motion, reactions and privacy between local turns. In an online room everyone must vote to race again. Rooms created before the interface update have no receipts for earlier legs.
 

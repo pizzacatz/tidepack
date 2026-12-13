@@ -84,6 +84,7 @@ function toast(t) {
   toastTimer = setTimeout(() => ($("#toast").textContent = ""), 2400);
 }
 function modal(html) {
+  hidePreview();
   dlg.innerHTML =
     '<button class=close aria-label="Close" onclick="popup.close()">✕</button>' +
     html;
@@ -127,7 +128,7 @@ function chime(freq = 640) {
 }
 function guide() {
   modal(
-    `<h2>Earn the most coins</h2><p>The camels belong to everyone. The camel on top leads a tie. Black and White run backwards and carry passengers but never place.</p><h3>Choose one action per turn</h3><p><b>Take a ticket</b> above the track. Earn its value for first place this leg, 1 for second or lose 1 otherwise.</p><p><b>Tap the pyramid.</b> Take a 1 EP ticket and move a camel with its passengers. The fifth die settles this leg. Play as many legs as needed until any camel crosses the finish line in either direction.</p><p><b>Tap a free space.</b> A spectator earns you 1 whenever hit. Cheer pushes the group one more step on top. Boo moves it back one, underneath.</p><p><b>Play a finish card</b> below the track onto First or Last. Earlier correct bets pay 8, 5, 3, 2, then 1. Wrong bets cost 1.</p><p>At six or more players, tap the handshake under your name to pair up for the leg to copy each other's best positive ticket. The first crossing in either direction ends the race.</p><a href="art/camelupRules.pdf" target="_blank">Read the full rules ↗</a>`,
+    `<h2>Earn the most coins</h2><p>The camels belong to everyone. The camel on top leads a tie. Black and White run backwards and carry passengers but never place.</p><h3>Choose one action per turn</h3><p><b>Take a ticket</b> above the track. Earn its value for first place this leg, 1 for second or lose 1 otherwise.</p><p><b>Tap the pyramid.</b> Take a 1 EP ticket and move a camel with its passengers. The fifth die settles this leg. Play as many legs as needed until any camel crosses the finish line in either direction.</p><p><b>Tap a free space.</b> A spectator earns you 1 whenever hit. Cheer pushes the group one more step on top. Boo moves it back one, underneath.</p><p><b>Play a finish card</b> below the track onto First or Last. Earlier correct bets pay 8, 5, 3, 2, then 1. Wrong bets cost 1.</p><p>At six or more players, tap the handshake in your hand to pair up for the leg to copy each other's best positive ticket. The first crossing in either direction ends the race.</p><a href="art/camelupRules.pdf" target="_blank">Read the full rules ↗</a>`,
   );
 }
 function savedRooms() {
@@ -391,6 +392,7 @@ function portrait(i, c = character(i)) {
   return `<span class=portrait style="background-image:url(art/cards/${decks[c]}Deck.jpg)"></span>`;
 }
 function lobby() {
+  hidePreview();
   const host = local || me === 0;
   app.innerHTML = `<section class="lobby paper"><h2>${local ? "Pass & play" : "Race lobby"} · ${names.length}/8</h2>
  ${local && names.length < 8 ? '<form class=row onsubmit="event.preventDefault();names.push(safe(extra.value));picks.push(null);lobby()"><input id=extra aria-label="Player name" placeholder="Player name" maxlength=16 required><button>Add</button></form>' : ""}
@@ -488,13 +490,11 @@ async function pump() {
       cover = true;
     render();
     if (changed && speed && state.last?.type === "pair")
-      document
-        .querySelectorAll(".handshake.paired")
-        .forEach((el) =>
-          el.animate([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], {
-            duration: 240 / speed,
-          }),
-        );
+      document.querySelectorAll(".handshake.paired").forEach((el) =>
+        el.animate([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], {
+          duration: 240 / speed,
+        }),
+      );
     if (changed && me === state.turn && !state.over) chime();
     if (changed && old && speed && !scored)
       state.players.forEach((p, i) => {
@@ -782,7 +782,7 @@ function slot(i) {
   return `left:${x / 5.14}%;top:${y / 6}%`;
 }
 function pile(k) {
-  return `<button title="${k ? "Last" : "First"} · ${state.bets[k].length} bets" style="--depth:${Math.min(5, state.bets[k].length)}px" class="finish ${state.bets[k].length ? "dealt" : ""} ${mode === "card" ? "target" : ""}" id=pile${k} onclick="finish(${k})" aria-label="Overall ${k ? "loser" : "winner"}, ${state.bets[k].length} bets"><span>${k ? "Last" : "First"} · ${state.bets[k].length}</span></button>`;
+  return `<button data-hint="${k ? "Last" : "First"} · ${state.bets[k].length} bets" style="--depth:${Math.min(5, state.bets[k].length)}px" class="finish ${state.bets[k].length ? "dealt" : ""} ${mode === "card" ? "target" : ""}" id=pile${k} onclick="finish(${k})" aria-label="Overall ${k ? "loser" : "winner"}, ${state.bets[k].length} bets"><span>${k ? "Last" : "First"} · ${state.bets[k].length}</span></button>`;
 }
 function finish(k) {
   if (mode === "card" && can()) return act("bet", selected, k);
@@ -803,7 +803,7 @@ function ticketFace(color, value) {
 function ticket(c) {
   const a = state.stock[c],
     idx = ticketFace(colors[c], a[0]) ?? 0;
-  return `<button class="ticket ${a.length ? (can() && !mode ? "playable" : "") : "empty"}" id=ticket${c} style="left:${[12.8, 23.1, 33.5, 44, 54.8][c]}%;top:${[41.7, 38.3, 35.1, 31.9, 28.9][c]}%;background-position:${(idx % 5) * 25}% ${Math.floor(idx / 5) * 50}%" onclick="take(${c})" aria-label="${colors[c]} ticket, ${a[0] ?? "sold out"}, ${a.length} left" title="${a.length} left · First +${a[0] || 0}, second +1, otherwise −1"><strong>${a[0] || "–"}</strong><i class=stock aria-hidden=true>${"•".repeat(a.length)}</i><span>${colors[c]}</span></button>`;
+  return `<button class="ticket ${a.length ? (can() && !mode ? "playable" : "") : "empty"}" id=ticket${c} style="left:${[12.8, 23.1, 33.5, 44, 54.8][c]}%;top:${[41.7, 38.3, 35.1, 31.9, 28.9][c]}%;background-position:${(idx % 5) * 25}% ${Math.floor(idx / 5) * 50}%" onclick="take(${c})" aria-label="${colors[c]} ticket, ${a[0] ?? "sold out"}, ${a.length} left" data-hint="${a.length} left · First +${a[0] || 0}, second +1, otherwise −1"><strong>${a[0] || "–"}</strong><i class=stock aria-hidden=true>${"•".repeat(a.length)}</i><span>${colors[c]}</span></button>`;
 }
 function take(c) {
   let a = state.stock[c];
@@ -908,6 +908,16 @@ function partnership(i) {
   const style = `background-image:url(art/cards/partner${other === null ? "Front" : "Back"}.jpg);background-position:${((k % 4) * 100) / 3}% ${k >= 4 ? 100 : 0}%`;
   return `<span class="held handshake ${other === null ? "available" : "paired"}" style="${style}" aria-label="${label}"><b>${label}</b></span>`;
 }
+function handPartner() {
+  if (names.length < 6) return "";
+  const available = state.players[me].partner === null;
+  const playable =
+    available &&
+    can() &&
+    !inspect &&
+    state.players.some((p, i) => i !== me && p.partner === null);
+  return `<button id="partnerCard" class="partnerPlay ${playable ? "playable" : ""} ${mode === "pair" ? "chosen" : ""}" aria-label="${playable ? "Choose a partner" : "Partnership card"}" onclick="${playable ? "choose(mode==='pair'?'':'pair')" : "player(me)"}">${partnership(me)}</button>`;
+}
 function seatAction(event, i) {
   if (mode === "pair" && i !== me && state.players[i].partner === null)
     return act("pair", i);
@@ -936,6 +946,7 @@ function player(i) {
   );
 }
 function render() {
+  hidePreview();
   const focus = document.activeElement?.id,
     s = state,
     p = s.players[me],
@@ -958,7 +969,7 @@ function render() {
                   ? "Your turn"
                   : "Thinking…";
   document.title = (can() ? "Your turn · " : "") + "Camel Up";
-  app.innerHTML = `<div class=layout><section class=surface>
+  app.innerHTML = `<div class="layout ${names.length >= 6 ? "crowded" : ""}"><section class=surface>
  <div class="bar ${can() ? "ready" : ""}" aria-live=polite><b>${s.over ? "Finish" : names[s.turn]}</b><span>${prompt}</span>${mode || inspect ? '<button class=secondary onclick="inspect=false;choose()">Cancel</button>' : `<span>Leg ${s.leg} · ${6 - s.dice.length}/5</span>`}</div>
  <div class=track>${pile(0)}${racers.map(ticket).join("")}${pile(1)}<span class=arrow style="left:35%;top:52%">⚑ →</span>${
    s.over
@@ -972,11 +983,11 @@ function render() {
      : ""
  }${xy.map((_, j) => space(j + 1)).join("")}
  <button id=pyramid class="pyramid ${can() && !mode ? "playable" : ""}" aria-label="Roll pyramid for a 1 EP ticket" onclick="roll()">${pyramid}<span class=mini>${can() && !mode ? "Roll · +1" : "Pyramid"}</span></button>
- <button class=rolls aria-label="Pyramid tickets" onclick="roll()" title="Roll the pyramid · ${Math.max(0, state.dice.length - 1)} tickets left"></button>
+ <button class=rolls aria-label="Pyramid tickets" onclick="roll()" data-hint="Roll the pyramid · ${Math.max(0, state.dice.length - 1)} tickets left"></button>
  ${(s.rolled || []).map(parkedDie).join("")}
  <button class=order onclick="positions()" aria-label="Race order ${r.map((c) => colors[c]).join(", ")}">⚑ ${r.map((c) => chip(c)).join("")}</button>
  ${mode === "space" ? `<div class=popupTile><b>Space ${selected} · Earn 1 EP when hit</b><br><button class=primary onclick="act('tile',selected,1)">Cheer +1<br><small>On top</small></button><button class=secondary onclick="act('tile',selected,-1)">Boo −1<br><small>Underneath</small></button><button onclick="choose()">Cancel</button></div>` : ""}</div>
- <div class=hand>${racers.map(card).join("")}<button class="tileButton ${p.tile ? "muted" : ""}" onclick="if(can()&&!inspect)choose('tile');else guide()" aria-label="Place spectator tile">${tile(me, 0)}</button></div>
+ <div class=hand>${racers.map(card).join("")}${handPartner()}<button class="tileButton ${p.tile ? "muted" : ""}" onclick="if(can()&&!inspect)choose('tile');else guide()" aria-label="Place spectator tile">${tile(me, 0)}</button></div>
  <div class="caption ${practice || mode ? "guide" : ""}">${practice ? lesson() : mode === "card" ? "Tap the upper left pile for first or the upper right pile for last." : s.log[0] || "Take a ticket above, roll the pyramid, tap a space or play a card below."}</div>
  ${cover ? `<div class=private><h2>Pass to ${names[me]}</h2><button class=primary onclick="cover=false;render()">Show my hand</button></div>` : ""}
  </section><aside class=rack><div class=row><b class=grow>${s.over ? "Final scores" : "At the table"}</b><button onclick="positions()">Race order</button></div>
@@ -1354,7 +1365,156 @@ async function animateMove(m, next) {
     if (a && b) await Promise.all([fly(a, b, true), fly(b, a, true)]);
   }
 }
+// Render a fresh, full-size cell of the original sheet, never a scaled screenshot.
+const zoom = document.createElement("div");
+zoom.id = "cardPreview";
+zoom.setAttribute("aria-hidden", "true");
+zoom.innerHTML = "<div></div><strong></strong><small></small>";
+zoom.hidden = true;
+document.body.append(zoom);
+let zoomTimer, zoomSource, pressOrigin, skipTap;
+function previewTarget(target) {
+  if (!state || cover || dlg.open || busy || !(target instanceof Element))
+    return null;
+  const item = target.closest(
+    ".ticket:not(.empty), .card, .held, .tile, .rolls, .finish.dealt",
+  );
+  if (item) return item;
+  return (
+    target
+      .closest(".tileButton,.spot,.partnerPlay")
+      ?.querySelector(".tile,.handshake") ?? null
+  );
+}
+function hidePreview() {
+  clearTimeout(zoomTimer);
+  zoomSource = null;
+  zoom.hidden = true;
+}
+function showPreview(el) {
+  if (!el.isConnected || busy || cover || dlg.open) return;
+  const style = getComputedStyle(el);
+  if (style.backgroundImage === "none") return;
+  const image = zoom.firstElementChild;
+  const tile = el.matches(".tile"),
+    roll = el.matches(".rolls,.rollTicket");
+  const ratio = tile ? 1 : roll ? 1052 / 802 : 0.655;
+  const availableWidth = Math.min(
+    340,
+    innerWidth * 0.77,
+    (innerHeight - 108) * ratio,
+  );
+  image.style.backgroundImage = style.backgroundImage;
+  image.style.backgroundPosition = style.backgroundPosition;
+  image.style.backgroundSize = el.matches(".finish,.rolls,.rollTicket")
+    ? "100% 100%"
+    : style.backgroundSize;
+  image.style.aspectRatio = String(ratio);
+  zoom.style.width = availableWidth + "px";
+  const label =
+    el.getAttribute("aria-label") ||
+    el.closest("[aria-label]")?.getAttribute("aria-label") ||
+    "";
+  zoom.querySelector("strong").textContent = el.matches(".handshake")
+    ? "Partnership · " + label
+    : label;
+  zoom.querySelector("small").textContent =
+    el.dataset.hint ||
+    (el.matches(".held:not(.handshake)")
+      ? el.textContent.trim()
+      : tile
+        ? "Spectator tile"
+        : "");
+  if (pressOrigin) skipTap = true;
+  zoom.hidden = false;
+  const b = el.getBoundingClientRect(),
+    w = zoom.offsetWidth,
+    h = zoom.offsetHeight;
+  const right = innerWidth - b.right,
+    left = b.left;
+  let x = right >= left ? b.right + 16 : left - w - 16;
+  let y = (b.top + b.bottom - h) / 2;
+  if (Math.max(right, left) < w + 20) {
+    x = (innerWidth - w) / 2;
+    y = b.top > innerHeight - b.bottom ? b.top - h - 14 : b.bottom + 14;
+  }
+  zoom.style.left = Math.max(6, Math.min(x, innerWidth - w - 6)) + "px";
+  zoom.style.top = Math.max(6, Math.min(y, innerHeight - h - 6)) + "px";
+}
+function schedulePreview(el, delay) {
+  hidePreview();
+  if (!el) return;
+  zoomSource = el;
+  zoomTimer = setTimeout(() => showPreview(el), delay);
+}
+app.addEventListener("pointerover", (e) => {
+  if (e.pointerType !== "touch" && !e.buttons) {
+    const el = previewTarget(e.target);
+    if (el !== zoomSource) schedulePreview(el, 260);
+  }
+});
+app.addEventListener("pointerout", (e) => {
+  if (
+    e.pointerType !== "touch" &&
+    zoomSource &&
+    previewTarget(e.relatedTarget) !== zoomSource
+  )
+    hidePreview();
+});
+app.addEventListener("focusin", (e) => {
+  if (e.target.matches(":focus-visible"))
+    schedulePreview(previewTarget(e.target), 350);
+});
+app.addEventListener("focusout", hidePreview);
+document.addEventListener(
+  "pointerdown",
+  (e) => {
+    hidePreview();
+    skipTap = false;
+    const el = previewTarget(e.target);
+    if (e.pointerType === "touch" && el) {
+      pressOrigin = [e.clientX, e.clientY];
+      schedulePreview(el, 420);
+    }
+  },
+  true,
+);
+document.addEventListener("pointermove", (e) => {
+  if (
+    pressOrigin &&
+    Math.hypot(e.clientX - pressOrigin[0], e.clientY - pressOrigin[1]) > 12
+  )
+    hidePreview();
+});
+function endPress() {
+  if (pressOrigin) {
+    pressOrigin = null;
+    hidePreview();
+  }
+}
+document.addEventListener("pointerup", endPress, true);
+document.addEventListener("pointercancel", endPress, true);
+app.addEventListener(
+  "click",
+  (e) => {
+    if (skipTap && e.detail) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    }
+    skipTap = false;
+    hidePreview();
+  },
+  true,
+);
+app.addEventListener("contextmenu", (e) => {
+  if (pressOrigin && zoomSource) e.preventDefault();
+});
+window.addEventListener("scroll", hidePreview, true);
+window.addEventListener("resize", hidePreview);
+window.addEventListener("blur", hidePreview);
+
 document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") hidePreview();
   if (e.key === "Escape" && !dlg.open && state) choose();
 });
 if (key) resume();
