@@ -592,6 +592,7 @@ async function hopGroup(f, next) {
     unit = board.clientWidth / 100;
   const route = hopRoute(f),
     pieces = f.group.map((c) => $("#camel" + c));
+  board.classList.add("hopping");
   const origin = rect(pieces[0]),
     rate = speed;
   const copies = pieces.map((el, j) => {
@@ -680,6 +681,7 @@ async function hopGroup(f, next) {
         );
     }
   } finally {
+    board.classList.remove("hopping");
     copies.forEach((el) => el.remove());
     pieces.forEach((el) => (el.style.visibility = ""));
   }
@@ -843,67 +845,130 @@ function tile(i, d) {
   }[decks[character(i)]];
   return `<span class=tile style="display:block;background-image:url(art/cards/${d === -1 ? "boo" : "cheer"}Deck.jpg);background-position:${((k % 4) * 100) / 3}% ${k >= 4 ? 100 : 0}%"><span>${d ? "#" + (i + 1) + (d > 0 ? " +1" : " −1") : "Tile"}</span></span>`;
 }
-// Compare individual passengers in the printed board's coordinate system.
+// Work in the board's 514-unit coordinate system, including passengers.
 function markOverlaps() {
-  const size = camelWidth * 5.14;
-  const groups = xy.flatMap(([x, y], i) => {
-    const stack = state.board[i + 1];
-    if (!stack?.length) return [];
-    const pieces = stack.map((c, j) => ({ c, top: y - stackLift(j) * 5.14 }));
-    return [{ x, y, pieces, spot: $("#space" + (i + 1)), neighbors: [] }];
+  const board = $(".track"),
+    size = camelWidth * 5.14;
+  const stacks = xy.flatMap(([x, y], j) => {
+    const ids = state.board[j + 1];
+    if (!ids?.length) return [];
+    return [
+      {
+        x,
+        y,
+        ids,
+        spot: $("#space" + (j + 1)),
+        top: y - stackLift(ids.length - 1) * 5.14,
+      },
+    ];
   });
-  for (const a of groups)
-    for (const b of groups) {
-      if (a === b || Math.abs(a.x - b.x) >= size) continue;
-      if (
-        a.pieces.some((p) =>
-          b.pieces.some((q) => Math.abs(p.top - q.top) < size),
-        )
-      ) {
-        a.neighbors.push(b);
+  const pending = new Set(stacks);
+  const clusters = [];
+  for (const first of pending) {
+    pending.delete(first);
+    const group = [first];
+    for (const a of group)
+      for (const b of pending) {
+        if (
+          Math.abs(a.x - b.x) < size &&
+          a.top < b.y + size &&
+          b.top < a.y + size
+        ) {
+          pending.delete(b);
+          group.push(b);
+        }
       }
-    }
-  const colors = ["#34f6ff", "#ff57cf", "#fff34d"];
-  for (const a of groups) {
-    if (!a.neighbors.length) continue;
-    a.color = colors.find(
-      (color) => !a.neighbors.some((b) => b.color === color),
+    if (group.length < 2) continue;
+    group.sort((a, b) => a.x - b.x);
+    const gap = size + 5,
+      width = (group.length - 1) * gap;
+    const start = Math.max(
+      23,
+      Math.min(
+        491 - width,
+        group.reduce((sum, s) => sum + s.x, 0) / group.length - width / 2,
+      ),
     );
-    const id = "edge" + a.spot.id;
-    const shapes = a.pieces
-      .map(
-        ({ c, top }) =>
-          `<g transform="translate(${a.x - size / 2} ${top - size / 2}) scale(${size / 128})">${$("#camel" + c).innerHTML}</g>`,
-      )
-      .join("");
-    const board = $(".track");
-    board.insertAdjacentHTML(
-      "beforeend",
-      `<svg aria-hidden="true" class="ghostStack" viewBox="0 0 514 600" style="color:${a.color}">
-      <defs><filter id="${id}" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB">
-        <feMorphology in="SourceAlpha" operator="dilate" radius="2.4" result="wide"/>
-        <feMorphology in="SourceAlpha" operator="dilate" radius="1.45" result="thin"/>
-        <feFlood flood-color="#21152e"/><feComposite in2="wide" operator="in" result="dark"/>
-        <feFlood flood-color="${a.color}"/><feComposite in2="thin" operator="in"/>
-        <feComposite in2="dark" operator="over"/><feComposite in2="SourceAlpha" operator="out"/>
-      </filter></defs>
-      <g fill="none"><circle cx="${a.x}" cy="${a.y}" r="23" stroke="#21152e" stroke-width="3.2"/><circle cx="${a.x}" cy="${a.y}" r="23" stroke="currentColor" stroke-width="1.65"/></g>
-      <g filter="url(#${id})">${shapes}</g>
-    </svg>`,
-    );
-    a.overlay = board.lastElementChild;
-    function highlight(active) {
-      a.spot.classList.toggle("litStack", active);
-      for (const b of a.neighbors) {
-        b.spot.classList.toggle("dimStack", active);
-        b.overlay.classList.toggle("dimStack", active);
-      }
-    }
-    for (const event of ["pointerenter", "pointerleave", "focus", "blur"])
-      a.spot.addEventListener(event, () =>
-        highlight(a.spot.matches(":hover,:focus-visible")),
+    const cluster = { group };
+    clusters.push(cluster);
+    const right = first.x > 257;
+    let previousBottom = -Infinity;
+    for (const s of [...group].sort((a, b) => a.y - b.y)) {
+      s.dx = start + group.indexOf(s) * gap - s.x;
+      s.spot.style.setProperty("--spread", s.dx / 5.14 + "cqw");
+      s.spot.style.setProperty(
+        "--spread-time",
+        speed ? 320 / speed + "ms" : "0ms",
       );
+      s.spot.classList.add("crowdedSpot");
+      const height = s.ids.length * 12 + 4;
+      const mx = right
+        ? Math.min(s.x - 48, start - 32)
+        : Math.max(s.x + 48, start + width + 32);
+      const my = Math.max(previousBottom + 4, s.y + 20 - height);
+      previousBottom = my + height;
+      const marker = document.createElement("button");
+      marker.className = "paintedStack";
+      marker.setAttribute("aria-pressed", "false");
+      marker.style.left = mx / 5.14 + "%";
+      marker.style.top = my / 6 + "%";
+      marker.setAttribute(
+        "aria-label",
+        s.spot.getAttribute("aria-label") + " · Separate stacks",
+      );
+      marker.innerHTML = `<svg aria-hidden="true" viewBox="0 0 16 ${height}">${s.ids.map((c, j) => `<g transform="translate(1.25 ${height - 14.7 - 12 * j}) scale(.105)">${$("#camel" + c + " g").outerHTML}</g>`).join("")}</svg>`;
+      board.append(marker);
+      s.marker = marker;
+      marker.onclick = () => pin(cluster);
+      for (const el of [marker, s.spot]) {
+        el.addEventListener("focus", () => {
+          if (el.matches(":focus-visible")) show(cluster);
+        });
+        el.addEventListener("blur", () => show(pinned));
+      }
+    }
   }
+  if (!clusters.length) return;
+  let pinned = null,
+    active = null;
+  function show(next) {
+    if (active === next) return;
+    active = next;
+    for (const cluster of clusters)
+      for (const s of cluster.group) {
+        s.spot.classList.toggle("spread", cluster === next);
+        s.marker.setAttribute("aria-pressed", String(cluster === pinned));
+      }
+  }
+  function pin(cluster) {
+    pinned = pinned === cluster ? null : cluster;
+    active = undefined;
+    show(pinned);
+  }
+  board.addEventListener("pointermove", (e) => {
+    if (e.pointerType === "touch" || pinned || busy) return;
+    const box = board.getBoundingClientRect(),
+      x = ((e.clientX - box.left) * 514) / box.width,
+      y = ((e.clientY - box.top) * 600) / box.height;
+    show(
+      clusters.find((cluster) =>
+        cluster.group.some((s) => {
+          const shift = active === cluster ? s.dx : 0;
+          return (
+            s.marker.contains(e.target) ||
+            (y > s.top - 23 &&
+              y < s.y + 23 &&
+              x > s.x + Math.min(0, shift) - 23 &&
+              x < s.x + Math.max(0, shift) + 23)
+          );
+        }),
+      ),
+    );
+  });
+  board.addEventListener("pointerleave", () => show(pinned));
+  board.addEventListener("pointerdown", (e) => {
+    if (pinned && !e.target.closest(".paintedStack")) pin(pinned);
+  });
 }
 function space(x) {
   const stack = state.board[x] || [],
