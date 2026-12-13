@@ -509,9 +509,9 @@ async function pump() {
       });
     if (scored && state.receipts?.length) {
       try {
-        if (speed && !document.hidden) await payLeg(state.receipts[0]);
+        if (!document.hidden) await payLeg(state.receipts[0]);
       } finally {
-        receipt(0);
+        if (state.over) receipt(0);
       }
     }
     clearTimeout(botTimer);
@@ -1042,31 +1042,29 @@ function rematch() {
 // using the capped total so a player never pays coins they do not have.
 async function payLeg(a) {
   const rate = speed;
-  const compact =
-    a.rows.some((_, i) => {
-      const box = $("#seat" + i + " .money").getBoundingClientRect();
-      return box.bottom > innerHeight || box.top < 0 || box.width === 0;
-    }) || innerWidth < 1050;
-  const bank = document.createElement("div");
-  bank.className = "settlement" + (compact ? " compact" : "");
   const order = state.order ?? names.map((_, i) => i);
-  bank.innerHTML = `<b>Leg ${a.leg} · Payouts</b><img src="art/tokens/5pound.jpg" alt="Bank">${compact ? order.map((i) => `<div class=seat id="settle${i}">${portrait(i)}<span class=grow>${names[i]}</span><span class=money><img alt="EP" src="art/tokens/1pound.jpg"><b></b></span></div>`).join("") : ""}`;
-  document.body.append(bank);
+  const bank = $(".track .rolls");
   const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms / rate));
   try {
     const jobs = order.map(async (i, idx) => {
       const row = a.rows[i],
         before = row.open + row.tile,
         delta = row.total - before;
-      const pile = $((compact ? "#settle" : "#seat") + i + " .money");
+      const pile = $("#seat" + i + " .money");
       const balance = pile.querySelector("b");
-      balance.textContent = before;
+      if (!delta) return;
+      if (rate) balance.textContent = before;
       const tag = document.createElement("span");
       tag.className = "delta" + (delta < 0 ? " loss" : "");
-      tag.textContent = (delta > 0 ? "+" : "") + delta;
-      pile.prepend(tag);
+      tag.textContent = (delta > 0 ? "+" : "−") + Math.abs(delta);
+      if (!rate) {
+        pile.prepend(tag);
+        setTimeout(() => tag.remove(), 1500);
+        return;
+      }
       try {
-        await wait(idx * 160);
+        await wait(idx * 60);
+        pile.prepend(tag);
         tag.animate(
           [
             { opacity: 0, transform: "translateY(8px)" },
@@ -1075,8 +1073,7 @@ async function payLeg(a) {
           ],
           { duration: 360 / rate },
         );
-        if (!delta) return;
-        const source = rect(bank.querySelector("img")),
+        const source = rect(bank),
           target = rect(pile.querySelector("img"));
         const [[x, y], [dx, dy]] =
           delta > 0 ? [source, target] : [target, source];
@@ -1117,17 +1114,21 @@ async function payLeg(a) {
             if (j === 0) chime(delta > 0 ? 780 : 290);
           }),
         );
+        await wait(390);
+        await tag.animate(
+          [{ opacity: 1 }, { opacity: 0, transform: "translateY(-7px)" }],
+          { duration: 300 / rate },
+        ).finished;
       } finally {
+        tag.remove();
         balance.textContent = row.total;
       }
     });
     await Promise.all(jobs);
-    await wait(480);
   } finally {
-    bank.remove();
     state.players.forEach((p, i) => {
       const pile = $("#seat" + i + " .money");
-      pile.querySelector(".delta")?.remove();
+      if (rate) pile.querySelector(".delta")?.remove();
       pile.querySelector("b").textContent = p.cash;
     });
   }

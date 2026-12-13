@@ -1517,52 +1517,22 @@ body {
   clip-path: circle(48%);
   filter: drop-shadow(0 2px 2px #1f0d0a55);
 }
-.settlement {
-  position: fixed;
-  z-index: 60;
-  left: calc(50% + var(--rail) / 2);
-  top: 40%;
-  translate: -50% -50%;
-  text-align: center;
-  border-radius: 16px;
-  padding: 12px 18px;
-  background: #092229ed;
-  box-shadow: 0 8px 38px #0006;
-  color: #ffe3a2;
-  pointer-events: none;
-}
-.settlement img {
-  display: block;
-  width: 44px;
-  clip-path: circle(49%);
-  margin: 4px auto;
-}
-.settlement .seat {
-  margin: 4px 0;
-  min-width: 190px;
-}
-.settlement.compact {
-  top: 50%;
-  width: min(82vw, 350px);
-  padding: 10px;
-}
-.settlement .seat {
-  font-size: 14px;
-  padding: 5px;
-}
-.settlement .portrait {
-  width: 28px;
-}
-.settlement .money {
-  display: flex;
-  align-items: center;
-}
-.settlement .money img {
-  width: 22px;
+.seat .money {
+  position: relative;
 }
 .delta {
-  display: inline-block;
-  font-size: 15px;
+  position: absolute;
+  right: calc(100% + 5px);
+  top: 50%;
+  translate: 0 -50%;
+  z-index: 5;
+  pointer-events: none;
+  font-size: clamp(14px, 1vw, 19px);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  padding: 2px 6px;
+  border-radius: 8px;
+  background: #07191ef2;
   color: #8ef7bb;
   white-space: nowrap;
 }
@@ -1735,9 +1705,9 @@ body:has(#cardPreview:not([hidden])) .held b {
     --usable: calc(100vw - var(--rail) - 48px);
     --board: min(calc((100dvh - 22px) * 0.85666), calc(var(--usable) * 0.52));
     --free: calc(var(--usable) - var(--board));
-    grid-template-columns: min(415px, calc(var(--free) * 0.415)) var(
-        --board
-      ) min(650px, calc(var(--free) * 0.585));
+    grid-template-columns:
+      min(415px, calc(var(--free) * 0.415)) var(--board)
+      min(650px, calc(var(--free) * 0.585));
     gap: 14px;
   }
   .crowded .hand {
