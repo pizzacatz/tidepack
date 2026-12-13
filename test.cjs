@@ -168,3 +168,15 @@ assert.deepEqual(
   ],
 );
 assert.equal(finale.players[0].cash, 13);
+
+for (let trial = 0; trial < 100; trial++) {
+  const initial = start(["A", "B"]);
+  const replay = {};
+  for (const [c, n] of initial.opening) {
+    assert(n >= 1 && n <= 3);
+    (replay[c < 5 ? n : 17 - n] ??= []).push(c);
+  }
+  assert.deepEqual(initial.board, replay);
+  assert.equal(new Set(initial.opening.map(([c]) => c)).size, 7);
+  assert.equal(initial.dice.length, 6);
+}

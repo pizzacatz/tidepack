@@ -494,6 +494,14 @@ async function pump() {
       document.body.classList.add("settlingRace");
     }
     render();
+    if (
+      changed &&
+      !state.last &&
+      state.opening?.length &&
+      speed &&
+      !document.hidden
+    )
+      await openRace();
     if (changed && speed && state.last?.type === "pair")
       document.querySelectorAll(".handshake.paired").forEach((el) =>
         el.animate([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], {
@@ -522,7 +530,7 @@ async function pump() {
         if (finishing) {
           document.body.classList.remove("settlingRace");
           render();
-          receipt(0);
+          celebrate();
         }
       }
     }
@@ -587,24 +595,109 @@ function hopRoute(f) {
   if (f.delta) route.push(f.to);
   return route;
 }
-async function hopGroup(f, next) {
+// Replay the recorded draw without spending any of the first leg's dice.
+async function openRace() {
+  const track = $(".track"),
+    bar = $(".bar"),
+    opening = { placed: {}, skip: false };
+  const layout = $(".layout");
+  layout.classList.add("opening");
+  bar.innerHTML =
+    '<b>Starting grid</b><span></span><button type="button">Skip setup</button>';
+  const skip = () => {
+    opening.skip = true;
+    for (const a of track.getAnimations({ subtree: true }))
+      if (a.effect.getComputedTiming().endTime !== Infinity) a.finish();
+  };
+  bar.querySelector("button").onclick = skip;
+  const onHide = () => {
+    if (document.hidden) skip();
+  };
+  document.addEventListener("visibilitychange", onHide);
+  for (const [c] of state.opening) $("#camel" + c).style.visibility = "hidden";
+  try {
+    for (const [j, [c, n]] of state.opening.entries()) {
+      if (opening.skip) break;
+      const from = c < 5 ? 0 : 17,
+        to = c < 5 ? n : 17 - n;
+      const flight = { group: [c], n, from, to, via: to };
+      const status = bar.querySelector("span");
+      status.textContent = "Roll " + (j + 1) + " of 7";
+      const die = await dispense(flight, opening);
+      if (opening.skip) break;
+      status.textContent = colors[c] + " · " + n + " → " + to;
+      await hopGroup(flight, state, opening);
+      opening.placed[to] = (opening.placed[to] ?? 0) + 1;
+      die.remove();
+    }
+  } catch (e) {
+    console.warn("Skipped starting rolls", e);
+  } finally {
+    document.removeEventListener("visibilitychange", onHide);
+    render();
+  }
+}
+function tileCue(f, board, landing, rate) {
+  const [x, y] = rect(landing(f.via)),
+    [tx, ty] = rect(landing(f.to));
+  const area = board.getBoundingClientRect(),
+    dx = tx - x,
+    dy = ty - y;
+  const cue = document.createElement("div");
+  cue.className = "tileCue";
+  cue.style.left = x - area.left + "px";
+  cue.style.top = y - area.top + "px";
+  cue.style.setProperty("--accent", f.delta > 0 ? "#98ffbb" : "#ffb98b");
+  const target = f.to < 1 || f.to > 16 ? "Finish" : f.to;
+  cue.innerHTML = `<span style="width:${Math.hypot(dx, dy)}px;transform:rotate(${Math.atan2(dy, dx)}rad)"></span><b>${f.delta > 0 ? "Cheer · Forward 1" : "Boo · Back 1"}<small>${f.via} → ${target}</small></b>`;
+  board.append(cue);
+  const tag = cue.querySelector("b");
+  const margin = tag.offsetWidth / 2 + 6;
+  tag.style.left =
+    Math.max(margin, Math.min(area.width - margin, x - area.left)) -
+    (x - area.left) +
+    "px";
+  tag.style.top = (dy > 0 ? -1 : 1) * area.width * 0.092 + "px";
+  landing(f.via)
+    .querySelector(".tile")
+    ?.animate([{ scale: 1 }, { scale: 1.45 }, { scale: 1 }], {
+      duration: 520 / rate,
+      iterations: 2,
+    });
+  cue
+    .querySelector("span")
+    .animate([{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0)" }], {
+      duration: 370 / rate,
+    });
+  chime(f.delta > 0 ? 720 : 225);
+  return cue;
+}
+async function hopGroup(f, next, opening) {
   const board = $(".track"),
     unit = board.clientWidth / 100;
   const route = hopRoute(f),
     pieces = f.group.map((c) => $("#camel" + c));
   board.classList.add("hopping");
-  const origin = rect(pieces[0]),
-    rate = speed;
+  const area = board.getBoundingClientRect();
+  const origin = opening
+      ? [area.left + area.width * 0.35, area.top + area.height * 0.526]
+      : rect(pieces[0]),
+    rate = speed * (opening ? 1.35 : 1);
   const copies = pieces.map((el, j) => {
     const ghost = el.cloneNode(true);
     ghost.removeAttribute("id");
     ghost.classList.add("jumper");
+    ghost.style.visibility = "visible";
     const box = el.getBoundingClientRect(),
       container = board.getBoundingClientRect();
     Object.assign(ghost.style, {
       position: "absolute",
-      left: box.left - container.left + "px",
-      top: box.top - container.top + "px",
+      left:
+        (opening ? origin[0] - box.width / 2 : box.left) -
+        container.left +
+        "px",
+      top:
+        (opening ? origin[1] - box.height / 2 : box.top) - container.top + "px",
       bottom: "auto",
       translate: "none",
       width: box.width + "px",
@@ -615,17 +708,30 @@ async function hopGroup(f, next) {
     return ghost;
   });
   const landing = (x) => (x < 1 || x > 16 ? $(".arrow") : $("#space" + x));
+  let cue;
   let u = 0,
     v = 0;
   try {
+    if (opening)
+      await copies[0].animate(
+        [
+          { transform: "scale(.1)", opacity: 0 },
+          { transform: "scale(1.18)" },
+          { transform: "none" },
+        ],
+        { duration: 235 / rate },
+      ).finished;
     for (const [j, x] of route.entries()) {
+      if (opening?.skip) break;
       const final = j === route.length - 1;
       const [cx, cy] = rect(landing(x));
       // Intermediate stops use the untouched table. Only the destination uses
       // the final stack order, including a possible insertion underneath.
       const below = final
         ? next.board[x].indexOf(f.group[0])
-        : (state.board[x]?.length ?? 0);
+        : opening
+          ? (opening.placed[x] ?? 0)
+          : (state.board[x]?.length ?? 0);
       const dx = cx - origin[0],
         dy = cy - origin[1] - stackLift(below) * unit;
       const arc = Math.min(
@@ -650,7 +756,7 @@ async function hopGroup(f, next) {
             "px)",
         };
       });
-      const duration = (j === f.n ? 330 : 275) / rate;
+      const duration = (j === f.n ? 650 : 275) / rate;
       const jumps = copies.map((el) =>
         el.animate(frames, { duration, fill: "forwards" }),
       );
@@ -675,12 +781,15 @@ async function hopGroup(f, next) {
           { duration: 240 / rate },
         )
         .finished.finally(() => ring.remove());
+      if (!final && x === f.via && f.delta)
+        cue = tileCue(f, board, landing, rate);
       if (!final)
         await new Promise((done) =>
-          setTimeout(done, (x === f.via ? 185 : below ? 115 : 60) / rate),
+          setTimeout(done, (x === f.via ? 850 : below ? 115 : 60) / rate),
         );
     }
   } finally {
+    cue?.remove();
     board.classList.remove("hopping");
     copies.forEach((el) => el.remove());
     pieces.forEach((el) => (el.style.visibility = ""));
@@ -1131,7 +1240,7 @@ function render() {
  ${cover ? `<div class=private><h2>Pass to ${names[me]}</h2><button class=primary onclick="cover=false;render()">Show my hand</button></div>` : ""}
  </section><aside class=rack><div class=row><b class=grow>${s.over ? "Final scores" : "At the table"}</b><button onclick="positions()">Race order</button></div>
  ${(s.order ?? s.players.map((_, i) => i)).map((i) => seat(s.players[i], i)).join("")}
- <div class=toolbar>${local || me === 0 ? `<button onclick="manage('restart')">Restart</button><button onclick="manage('end')">End game</button>` : ""}<button onclick="choose();inspect=true;render()">Inspect</button>${s.receipts?.length ? '<button onclick="receipt(0)">Scores</button>' : ""}${s.over ? rematch() : ""}${!local ? `<button onclick="choose('ping')">Ping</button><button onclick="recovery()">Seat backup</button><button onclick="navigator.clipboard.writeText(location.href).then(()=>toast('Room link copied'))">Link</button>` : ""}</div>
+ <div class=toolbar>${local || me === 0 ? `<button onclick="manage('restart')">Restart</button><button onclick="manage('end')">End game</button>` : ""}<button onclick="choose();inspect=true;render()">Inspect</button>${s.receipts?.length ? '<button onclick="state.over?celebrate():receipt(0)">Scores</button>' : ""}${s.over ? rematch() : ""}${!local ? `<button onclick="choose('ping')">Ping</button><button onclick="recovery()">Seat backup</button><button onclick="navigator.clipboard.writeText(location.href).then(()=>toast('Room link copied'))">Link</button>` : ""}</div>
  ${!local && !muted ? `<div class=toolbar>${emojis.map((v, i) => `<button onclick="sendSignal(${i})">${v}</button>`).join("")}</div>` : ""}
  <div class=history aria-label="Race history">${s.log.map((l) => `<div>${l}</div>`).join("") || "The top camel leads a tie."}</div></aside></div>`;
   markOverlaps();
@@ -1357,10 +1466,96 @@ async function revealFinish(a) {
         if (await wait(1450)) return;
       }
     }
-    chime(1046);
   } finally {
     stage.remove();
   }
+}
+function celebrate() {
+  const order = state.players
+    .map((p, i) => ({ ...p, i }))
+    .sort((a, b) => b.cash - a.cash);
+  const champs = order.filter((p) => p.cash === order[0].cash);
+  const rows = order
+    .slice(champs.length)
+    .map((p) => {
+      const rank = 1 + order.findIndex((q) => q.cash === p.cash);
+      return `<div class=finishRow><b>${rank}</b>${portrait(p.i)}<span>${p.name}</span><strong>${p.cash} EP</strong></div>`;
+    })
+    .join("");
+  modal(`<section class=ceremony>
+ <div class=laurels>
+ <svg viewBox="-5 -12 210 92" aria-hidden="true">
+ <defs><linearGradient id="gold"><stop stop-color="#d88321"/><stop offset=".36" stop-color="#fff4a6"/><stop offset=".8" stop-color="#ffc74d"/><stop offset="1" stop-color="#d88223"/></linearGradient></defs>
+ <path fill="none" stroke="#ffd465" stroke-width="5" d="M80 19H64Q64 43 90 43M120 19H136Q136 43 110 43"/>
+ <path fill="url(#gold)" d="M76 9H124Q124 44 104 51V60L117 66V71H83V66L96 60V51Q76 44 76 9"/>
+ <path fill="#a95a19" d="M100 17L103 25L112 26L105 32L107 40L100 35L93 40L95 32L88 26L97 25Z"/>
+ <g fill="#ffdb82">${[1, -1].map((d) => `<g transform="translate(100 0) scale(${d} 1)">${Array.from({ length: 7 }, (_, i) => `<path transform="rotate(${i * 10 - 75} 0 -12)" d="M21 73Q14 69 15 61Q23 66 21 73M21 73Q30 72 32 64Q24 66 21 73"/>`).join("")}</g>`).join("")}</g>
+ </svg>
+ <div class=victoryTitle>${champs.length > 1 ? "Shared victory" : "Race champion"}</div>
+ <div class=champions>${champs.map((p) => `<div>${portrait(p.i)}<strong>${p.name}</strong></div>`).join("")}</div>
+ <div class=jackpot>${champs[0].cash} EP${champs.length > 1 ? " each" : ""}</div>
+ </div>
+ <div class=podium><h3>Final standings</h3>${rows || "Everyone tied for first place."}</div>
+ <footer><button onclick="receipt(0)">Score breakdown</button>${rematch()}</footer></section>`);
+  const scene = dlg.querySelector(".ceremony");
+  if (document.hidden) return;
+  if (speed) {
+    const hero = scene.querySelector(".laurels");
+    hero
+      .querySelector("svg")
+      .animate(
+        [
+          { transform: "translateY(20px) scale(.3)", opacity: 0 },
+          { transform: "scale(1.12)" },
+          { transform: "none" },
+        ],
+        { duration: 730 / speed },
+      );
+    scene.querySelectorAll(".champions,.jackpot,.finishRow").forEach((el, i) =>
+      el.animate(
+        [
+          { opacity: 0, transform: "translateY(15px)" },
+          { opacity: 1, transform: "none" },
+        ],
+        {
+          duration: 420 / speed,
+          delay: (340 + i * 95) / speed,
+          fill: "backwards",
+        },
+      ),
+    );
+    for (let i = 0; i < 58; i++) {
+      const bit = document.createElement("i");
+      bit.style.cssText =
+        "left:" +
+        Math.random() * 100 +
+        "%;background:" +
+        ["#ffbe42", "#fff4ca", "#e77952", "#56e1ce"][i % 4];
+      hero.append(bit);
+      const x = (Math.random() - 0.5) * 130;
+      bit
+        .animate(
+          [
+            { transform: "translateY(-20px)" },
+            {
+              transform: `translate(${x}px,${hero.offsetHeight + 35}px) rotate(${i * 74}deg) rotateY(680deg)`,
+            },
+          ],
+          {
+            duration: (1650 + Math.random() * 1400) / speed,
+            delay: (Math.random() * 970) / speed,
+            easing: "ease-in",
+          },
+        )
+        .finished.then(() => bit.remove());
+    }
+  }
+  if (sound)
+    [392, 523, 659, 784, 1046, 784, 1046].forEach((hz, i) =>
+      setTimeout(() => {
+        if (scene.isConnected && dlg.open && !document.hidden) chime(hz);
+      }, [0, 145, 290, 440, 660, 915, 1060][i]),
+    );
 }
 function receipt(j) {
   const a = state.receipts[j],
@@ -1446,12 +1641,12 @@ function parkedDie({ face, n }, j) {
   const [x, y] = dieSpots[j];
   return `<span class="die shown" aria-label="${colors[face]} rolled ${n}" style="left:${x}%;top:${y}%;${dieStyle(face)}"><span>${n}</span></span>`;
 }
-async function dispense(f) {
+async function dispense(f, opening) {
   const board = $(".track"),
     pyr = $("#pyramid"),
     door = pyr.querySelector(".door");
   const face = f.group[0],
-    rate = speed;
+    rate = speed * (opening ? 1.65 : 1);
   const [tx, ty] = dieSpots[6 - state.dice.length];
   const die = document.createElement("span"),
     shadow = document.createElement("span");
@@ -1490,6 +1685,7 @@ async function dispense(f) {
     { duration: 440 / rate },
   );
   await new Promise((resolve) => setTimeout(resolve, 88 / rate));
+  if (opening?.skip) return die;
   board.append(shadow, die);
   try {
     // Cosmetic faces only. Always finish on the authoritative roll.
@@ -1521,6 +1717,7 @@ async function dispense(f) {
       })),
       { duration: 565 / rate },
     ).finished;
+    if (opening) return die;
     chime(390);
     const landing = {
       left: tx + "%",
@@ -1551,6 +1748,14 @@ async function dispense(f) {
 }
 
 async function animateMove(m, next) {
+  if (!speed && m.flight?.delta)
+    toast(
+      (m.flight.delta > 0 ? "Cheer · Forward 1" : "Boo · Back 1") +
+        " · " +
+        m.flight.via +
+        " → " +
+        (m.flight.to < 1 || m.flight.to > 16 ? "Finish" : m.flight.to),
+    );
   if (!speed || document.hidden || dlg.open) return;
   let seatEl = $("#seat" + m.i);
   if (m.type === "roll" && m.flight) {

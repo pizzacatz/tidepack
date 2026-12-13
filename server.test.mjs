@@ -85,6 +85,8 @@ send(1, 2, "start", 0);
 assert.equal(tables.read(id).state, null);
 send(0, 2, "start", 0);
 const starter = tables.read(id).state.turn;
+assert.equal(sockets[0].view.state.opening.length, 7);
+assert.deepEqual(sockets[0].view.state.opening, sockets[1].view.state.opening);
 send(1 - starter, 3, "roll");
 send(0, 2, "roll");
 assert.equal(tables.read(id).revision, 3);

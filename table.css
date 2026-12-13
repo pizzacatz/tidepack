@@ -1907,3 +1907,182 @@ dialog.showdown {
 .showdown button {
   color: #432635;
 }
+.layout.opening :is(.paintedStack, .tall, .caption, .order, .toolbar, .mini) {
+  visibility: hidden;
+}
+.layout.opening :is(.track, .rack, .hand) {
+  pointer-events: none;
+}
+.layout.opening .bar button {
+  background: #ffda88;
+  color: #48250e;
+  font-weight: bold;
+  padding: 0.45em 0.7em;
+}
+.tileCue {
+  position: absolute;
+  z-index: 24;
+  pointer-events: none;
+}
+.tileCue span {
+  display: block;
+  position: absolute;
+  left: 0;
+  top: -1.5cqw;
+  height: 3cqw;
+  transform-origin: left center;
+  filter: drop-shadow(0 1px 2px #210e08);
+}
+.tileCue span:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--accent);
+  clip-path: polygon(0 32%, 65% 32%, 65% 0, 100% 50%, 65% 100%, 65% 68%, 0 68%);
+}
+.tileCue b {
+  position: absolute;
+  translate: -50% -50%;
+  text-align: center;
+  background: #261825;
+  color: var(--accent);
+  font: bold clamp(12px, 2cqw, 22px)/1.25 system-ui;
+  padding: 0.4em 0.75em;
+  white-space: nowrap;
+  box-shadow: 0 2px 8px #30150380;
+  border-radius: 10px;
+}
+.tileCue small {
+  display: block;
+  color: white;
+}
+#popup:has(.ceremony) {
+  width: min(94vw, 580px);
+  padding: 0;
+  border: 2px solid #ffc969;
+  background: #102932;
+  color: #fff1ce;
+  text-align: center;
+  max-height: 94dvh;
+}
+#popup:has(.ceremony)::backdrop {
+  background: #090e19bc;
+}
+#popup:has(.ceremony) .close {
+  position: absolute;
+  right: 6px;
+  top: 6px;
+  z-index: 2;
+  background: #152a38;
+  color: white;
+}
+.laurels {
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  padding: 1rem 12px 1.2rem;
+  background:
+    radial-gradient(ellipse at 50% 105%, #ef912d73, transparent 68%),
+    repeating-conic-gradient(
+      from 0deg at 50% 68%,
+      #ffd4870d 0 7deg,
+      transparent 7deg 14deg
+    ),
+    linear-gradient(#113e49, #1c2432);
+  border-bottom: 1px solid #dfad5d;
+}
+.laurels > i {
+  position: absolute;
+  width: 6px;
+  height: 11px;
+  top: -12px;
+  z-index: -1;
+}
+.laurels svg {
+  display: block;
+  margin: auto;
+  height: clamp(54px, 10dvh, 100px);
+}
+.victoryTitle {
+  font: bold 14px system-ui;
+  color: #ffe697;
+  letter-spacing: 0.23em;
+  text-transform: uppercase;
+}
+.champions {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 14px 0 4px;
+}
+.champions > div {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  max-width: 100%;
+}
+.champions .portrait {
+  display: block;
+  width: clamp(68px, 13dvh, 128px);
+  border: 4px solid #ffd278;
+  box-shadow:
+    0 0 0 3px #805122,
+    0 0 36px #ffda7399;
+}
+.champions strong {
+  font: bold clamp(26px, 5dvh, 48px) Georgia;
+  overflow-wrap: anywhere;
+  text-shadow: 0 2px 5px #160c0e;
+}
+.champions:has(> div:nth-child(2)) > div {
+  width: 44%;
+}
+.champions:has(> div:nth-child(2)) strong {
+  font-size: 22px;
+}
+.champions:has(> div:nth-child(3)) .portrait {
+  width: 52px;
+}
+.jackpot {
+  font: bold 26px Georgia;
+  color: #ffda77;
+}
+.podium {
+  padding: 0 6%;
+}
+.podium h3 {
+  color: #ffe1a0;
+  margin: 14px 0 8px;
+}
+.finishRow {
+  display: grid;
+  grid-template-columns: 2em auto 1fr auto;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  padding: 4px 0;
+  border-bottom: 1px solid #ffffff21;
+}
+.finishRow .portrait {
+  width: 32px;
+}
+.finishRow b {
+  text-align: center;
+  color: #ffda77;
+}
+.finishRow span {
+  overflow-wrap: anywhere;
+}
+.ceremony footer {
+  padding: 12px 0;
+  position: sticky;
+  bottom: 0;
+  background: #102932;
+}
+.ceremony footer button {
+  color: #492d13;
+}
+.ceremony footer .primary {
+  background: #ffce71;
+}

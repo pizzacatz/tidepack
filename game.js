@@ -34,6 +34,7 @@ function start(names, turn) {
     turn,
     leg: 1,
     board: {},
+    opening: [],
     bets: [[], []],
     log: [],
   };
@@ -41,7 +42,9 @@ function start(names, turn) {
   for (let group of [[...racers], [5, 6]])
     while (group.length) {
       let c = group.splice(group.indexOf(pick(group)), 1)[0];
-      (s.board[c < 5 ? die() : 17 - die()] ??= []).push(c);
+      const n = die();
+      s.opening.push([c, n]);
+      (s.board[c < 5 ? n : 17 - n] ??= []).push(c);
     }
   return s;
 }
