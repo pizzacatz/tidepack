@@ -124,7 +124,7 @@ function move(s, c, n) {
       (owner ? " → " + (x - dir * delta) : "") +
       " → " +
       x +
-      (owner ? " · " + owner.name + " +1 EP" : ""),
+      (owner ? " · " + owner.name + " +E£1" : ""),
   );
   return x < 1 || x > 16;
 }
@@ -178,8 +178,8 @@ function settle(s, end) {
             " · " +
             colors[c] +
             (k ? " last " : " first ") +
-            v +
-            " EP",
+            (v > 0 ? "+E£" : "−E£") +
+            Math.abs(v),
         );
       }
     });

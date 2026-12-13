@@ -1718,10 +1718,6 @@ body:has(#cardPreview:not([hidden])) .held b {
     width: 100%;
     height: auto;
   }
-  .crowded .hand .tileButton {
-    width: 85%;
-    grid-column: 2;
-  }
   .crowded .rack {
     padding: 10px;
     gap: 8px;
@@ -2125,4 +2121,73 @@ dialog.showdown {
 }
 .ceremony footer .primary {
   background: #ffce71;
+}
+.tileControls {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 8px;
+  min-width: 0;
+}
+.hand .tileControls .tileButton {
+  width: 100%;
+  height: auto;
+  margin: 0;
+}
+.hand .tileControls .tile {
+  width: 100%;
+  height: auto;
+}
+.flipTile {
+  background: #ffda91;
+  color: #372417;
+  font-size: 13px;
+  padding: 4px 10px;
+  line-height: 1.15;
+  min-height: 24px;
+}
+.tileChoices {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+  margin-top: 9px;
+}
+.tileChoices button {
+  width: 47%;
+  padding: 10px 5px;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+}
+.tileChoices .primary {
+  outline: 2px solid #ffda91;
+}
+.tileChoices .tile {
+  height: auto;
+  width: 84%;
+  margin: 0 0 6px;
+}
+.tileChoices .tile span {
+  display: none;
+}
+@media (min-width: 1050px) and (min-height: 610px) {
+  .crowded .hand .tileControls {
+    grid-column: 2;
+    width: 85%;
+    justify-self: center;
+  }
+}
+@media (max-width: 1049px), (max-height: 609px) {
+  .hand .tileControls {
+    width: 14%;
+    gap: 5px;
+  }
+  .hand .tileControls .tileButton {
+    width: min(100%, clamp(32px, 9vw, 50px));
+  }
+  .hand .flipTile {
+    font-size: 11px;
+    padding: 2px 6px;
+    min-height: 21px;
+  }
 }
