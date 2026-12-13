@@ -1,0 +1,76 @@
+const colors=['Blue','Green','Red','Yellow','Purple','Black','White'], racers=[0,1,2,3,4]
+const pick=a=>a[Math.floor(Math.random()*a.length)], die=()=>pick([1,2,3])
+function reset(s){
+ s.dice=[...racers,5];s.stock=racers.map(()=>[5,3,2,2])
+ for(let p of s.players)Object.assign(p,{tickets:[],tile:null,partner:null})
+}
+function start(names,turn){
+ let s={players:names.map(name=>({name,cash:3})),turn,leg:1,board:{},bets:[[],[]],log:[]}
+ reset(s)
+ for(let group of [[...racers],[5,6]])while(group.length){
+ let c=group.splice(group.indexOf(pick(group)),1)[0]
+ ;(s.board[c<5?die():17-die()]??=[]).push(c)
+ }
+ return s
+}
+function rank(s){return Object.keys(s.board).sort((a,b)=>b-a).flatMap(k=>s.board[k].slice().reverse()).filter(c=>c<5)}
+function legal(s,i,x){
+ return Number.isInteger(x)&&x>=2&&x<=16&&!s.board[x]?.length&&s.players.every((p,j)=>!p.tile||Math.abs(p.tile.x-x)>(i===j?0:1))
+}
+function move(s,c,n){
+ let b=s.board,pos=c=>+Object.keys(b).find(x=>b[x].includes(c))
+ if(c===5){
+ let a=b[pos(5)],d=b[pos(6)],u=a.indexOf(5),v=d.indexOf(6)
+ let loaded=(arr,k)=>arr.slice(k+1).some(x=>x<5)
+ c=a===d&&Math.abs(u-v)===1?a[Math.max(u,v)]:loaded(a,u)!==loaded(d,v)?(loaded(a,u)?5:6):pick([5,6])
+ }
+ let x=pos(c),group=b[x].splice(b[x].indexOf(c)),dir=c<5?1:-1
+ x+=dir*n
+ let owner=s.players.find(p=>p.tile?.x===x),delta=owner?.tile.d||0
+ if(owner){owner.cash++;x+=dir*delta}
+ let pile=b[x]??=[]
+ if(delta<0)pile.unshift(...group);else pile.push(...group)
+ s.log.unshift(colors[c]+' rolled '+n+' → '+x+(owner?' · '+owner.name+' +1 EP':''))
+ return x<1||x>16
+}
+function settle(s,end){
+ let r=rank(s),ps=s.players
+ let values=ps.map(p=>p.tickets.map(([c,v])=>c===5?1:c===r[0]?v:c===r[1]?1:-1))
+ ps.forEach((p,i)=>{
+ let gain=values[i].reduce((a,b)=>a+b,0)+Math.max(0,...(values[p.partner]||[]))
+ p.cash=Math.max(0,p.cash+gain)
+ })
+ s.log.unshift('Leg '+s.leg+' · '+colors[r[0]]+' first, '+colors[r[1]]+' second')
+ if(end){
+ s.bets.forEach((deck,k)=>{
+ let hits=0
+ for(let [i,c] of deck){
+ let v=c===r[k?4:0]?([8,5,3,2][hits++]??1):-1
+ ps[i].cash=Math.max(0,ps[i].cash+v)
+ s.log.unshift(ps[i].name+' · '+colors[c]+(k?' last ':' first ')+v+' EP')
+ }
+ })
+ s.over=true
+ }else{s.leg++;reset(s)}
+}
+function play(s,i,type,c,d){
+ if(s.over||s.turn!==i)return false
+ let ps=s.players,p=ps[i],msg='',end=false
+ if(type==='roll'){
+ let k=pick(s.dice);s.dice.splice(s.dice.indexOf(k),1)
+ p.tickets.push([5,1]);end=move(s,k,die())
+ }else if(type==='ticket'&&racers.includes(c)&&s.stock[c].length){
+ p.tickets.push([c,s.stock[c].shift()]);msg=' backed '+colors[c]
+ }else if(type==='tile'&&legal(s,i,c)&&[1,-1].includes(d)){
+ p.tile={x:c,d};msg=(d===1?' cheers on ':' boos on ')+c
+ }else if(type==='bet'&&racers.includes(c)&&[0,1].includes(d)&&!s.bets.flat().some(([j,k])=>i===j&&k===c)){
+ s.bets[d].push([i,c]);msg=' bet on the overall '+(d?'loser':'winner')
+ }else if(type==='pair'&&ps.length>=6&&Number.isInteger(c)&&ps[c]&&c!==i&&p.partner===null&&ps[c].partner===null){
+ p.partner=c;ps[c].partner=i;msg=' paired with '+ps[c].name
+ }else return false
+ if(msg)s.log.unshift(p.name+msg)
+ s.turn=(i+1)%ps.length
+ if(end||!s.dice.length)settle(s,end)
+ s.log.length=Math.min(50,s.log.length)
+ return true
+}
