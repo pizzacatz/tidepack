@@ -11,6 +11,14 @@ Choose Learn by playing to try a guided race against a practice player who rolls
 
 Tap a stack to read its order. Inspect lets you review a ticket without taking it. Scores reopens past leg receipts. Settings controls sound, reduced motion, reactions and privacy between local turns. In an online room everyone must vote to race again. Rooms created before the interface update have no receipts for earlier legs.
 
+## Table options and playtesting
+
+Select Playtest for 2–8 seats on one device. Play against bots keeps your hand private while simulated players choose legal moves. Control every seat hands you each successive turn, including private choices. Bots use simple heuristics. Settings can enable piece labels, select the original scan, and reduce motion for faster tests. The default board uses an AI restoration of the supplied scan, which changes some illustrated details.
+
+The host can restart with the same seats or end an unfinished game to return everyone to the lobby. Neither operation awards a winner. A normal race has no leg limit. Five dice settle one leg. A camel crossing in either direction immediately triggers the final settlement.
+
+The camel artwork uses [Twemoji U+1F42A](https://github.com/twitter/twemoji/blob/master/assets/svg/1f42a.svg) by Twitter and other contributors under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The table recolors, outlines and mirrors it.
+
 ## Deployment
 Use Workers Free. Set ORIGIN in wrangler.jsonc to the exact Pages origin. Create a managed Turnstile widget for that hostname. Run these commands from this directory using Node 22 or newer.
 

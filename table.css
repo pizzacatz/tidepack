@@ -944,3 +944,306 @@ th:first-child {
   padding: 2px 1px;
   letter-spacing: 3px;
 }
+/* Full tabletop, aligned to the 514 by 600 reference board */
+.track {
+  aspect-ratio: 514/600;
+  background-image: url(art/restored.png);
+  background-size: 100% 100%;
+  margin: 6px 3px;
+}
+.original .track {
+  background-image: url(art/camelboard.jpg);
+}
+.track .ticket,
+.track .finish {
+  margin: 0;
+  position: absolute;
+  translate: -50% -50%;
+  width: 8.65%;
+  height: 11.55%;
+  rotate: -17deg;
+  padding: 0;
+  border-radius: 6%;
+  box-shadow:
+    0 2px #693518,
+    0 4px #eed288,
+    0 6px 6px #31190488;
+}
+.track .ticket.playable:hover {
+  translate: -50% -54%;
+  z-index: 5;
+}
+.track .finish {
+  width: 8.3%;
+  height: 10.1%;
+  top: 12.3%;
+  left: 19.8%;
+  rotate: -10deg;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+.track #pile1 {
+  left: 79.1%;
+  rotate: 9deg;
+}
+.track .finish.dealt,
+.finish.flying {
+  background: url(art/cards/bettingBack.jpg) center/100% 100%;
+  box-shadow:
+    0 var(--depth) #f0dda9,
+    0 6px 9px #44221088;
+}
+.track .finish:hover {
+  outline: 2px solid #ffda62;
+}
+.track .ticket.empty {
+  background: none;
+  box-shadow: none;
+  border: none;
+}
+.track .spot {
+  width: 9%;
+  height: 7.9%;
+  min-height: 0;
+  min-width: 0;
+}
+.track .spot .animal {
+  width: 95%;
+  max-height: none;
+  filter: drop-shadow(0 2px 1px #2d170c88);
+}
+.track .pyramid {
+  top: 71.6%;
+  width: 23%;
+  left: 43.5%;
+  rotate: -16deg;
+}
+.track .pyramid:hover {
+  rotate: -12deg;
+}
+.track .rolls {
+  position: absolute;
+  width: 8%;
+  height: 11%;
+  left: 61.8%;
+  top: 63.4%;
+  translate: -50% -50%;
+  rotate: -17deg;
+  background: url(art/tokens/pyramidticket.jpg) center/cover;
+  border-radius: 7%;
+  box-shadow:
+    0 2px #5b3420,
+    0 4px #ffdea4,
+    0 6px #4b260e;
+  clip-path: polygon(
+    17% 0,
+    83% 0,
+    100% 12%,
+    100% 88%,
+    83% 100%,
+    17% 100%,
+    0 88%,
+    0 12%
+  );
+}
+.track .shown {
+  position: absolute;
+  translate: -50% -50%;
+  font: 5.3cqw/1 system-ui;
+  rotate: 10deg;
+}
+.track .order {
+  left: 50%;
+  top: 12%;
+  pointer-events: none;
+}
+.track .arrow {
+  pointer-events: none;
+}
+body:not(.labels)
+  :is(
+    .ticket strong,
+    .ticket span,
+    .finish span,
+    .card span,
+    .tile span,
+    .mini,
+    .num,
+    .stock,
+    .animal text,
+    .track .order,
+    .tall,
+    .caption:not(.guide)
+  ) {
+  display: none;
+}
+body:not(.labels) .arrow {
+  opacity: 0;
+}
+body:not(.labels) .caption.guide {
+  display: block;
+}
+.track .spot .tile {
+  translate: 0 0;
+  width: 90%;
+}
+.hand .card {
+  border-radius: 6%;
+}
+.hand .card.empty {
+  opacity: 0.18;
+}
+@media (min-width: 1050px) and (min-height: 610px) {
+  .layout {
+    --board: min(calc((100dvh - 82px) * 0.85666), 55vw);
+    --side: min(21vw, 395px);
+    grid-template-columns: var(--side) var(--board) var(--side);
+    width: max-content;
+    max-width: 99vw;
+    gap: min(1vw, 20px);
+    margin: 12px auto;
+    align-items: start;
+  }
+  .surface {
+    display: contents;
+  }
+  .track {
+    grid-row: 1/5;
+    grid-column: 2;
+    margin: 2px 0;
+    width: 100%;
+  }
+  .bar,
+  .hand,
+  .caption,
+  .private {
+    grid-column: 1;
+  }
+  .bar {
+    grid-row: 1;
+    flex-direction: column;
+    align-items: flex-start;
+    font-size: clamp(15px, 1vw, 20px);
+    padding: 1em;
+    gap: 4px;
+  }
+  .bar b {
+    font: bold clamp(22px, 1.6vw, 34px) Georgia;
+    overflow-wrap: anywhere;
+    max-width: 100%;
+  }
+  .hand {
+    grid-row: 2;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    height: auto;
+    gap: 1vw;
+    padding: 1.5vw 0.5vw;
+    margin: 0;
+  }
+  .hand .card,
+  .hand .tileButton {
+    height: auto;
+    width: 100%;
+    margin: 0;
+    rotate: 0deg;
+  }
+  .hand .tileButton {
+    align-self: center;
+  }
+  .caption {
+    grid-row: 3;
+    align-self: start;
+    font-size: 16px;
+    text-align: left;
+  }
+  .private {
+    position: fixed;
+    inset: 0;
+  }
+  .layout {
+    grid-template-rows: auto auto auto 1fr;
+  }
+  .rack {
+    grid-column: 3;
+    grid-row: 1/5;
+    max-height: calc(100dvh - 76px);
+    padding: 14px;
+    gap: 9px;
+  }
+  .seat {
+    font-size: clamp(14px, 1vw, 19px);
+    padding: 9px;
+  }
+  .portrait {
+    width: clamp(38px, 3vw, 58px);
+  }
+  .history div,
+  .toolbar button {
+    font-size: clamp(13px, 0.83vw, 16px);
+  }
+  .history {
+    min-height: 72px;
+  }
+  .brand {
+    font-size: 27px;
+  }
+}
+@media (max-width: 1049px), (max-height: 609px) {
+  .layout {
+    display: block;
+    width: min(96vw, 620px, calc(86dvh - 172px));
+    min-width: min(96vw, 360px);
+    margin: 8px auto;
+  }
+  .rack {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    max-height: none;
+    margin-top: 12px;
+  }
+  .rack > *:not(.seat) {
+    grid-column: 1/-1;
+  }
+  .track .spot {
+    width: 9.8%;
+    height: 8.5%;
+  }
+  .track .spot .animal {
+    width: 93%;
+  }
+  .track .ticket {
+    width: 9.1%;
+  }
+  .track .ticket strong {
+    font-size: 12px;
+    width: 18px;
+    right: 0;
+  }
+  .track .ticket span,
+  .track .finish span {
+    font-size: 9px;
+    padding: 0 1px;
+  }
+  .track .order {
+    top: 6%;
+    left: 50%;
+  }
+  .track .finish.target::after {
+    content: "First";
+    position: absolute;
+    top: 108%;
+    background: #0c3431;
+    color: white;
+    padding: 2px;
+    font-size: 12px;
+    left: 0;
+  }
+  .track #pile1.target::after {
+    content: "Last";
+  }
+  body:not(.labels) .track .finish.target::after {
+    display: none;
+  }
+}

@@ -3,6 +3,7 @@ const colors = ["Blue", "Green", "Red", "Yellow", "Purple", "Black", "White"],
 const pick = (a) => a[Math.floor(Math.random() * a.length)],
   die = () => pick([1, 2, 3]);
 function reset(s) {
+  s.rolled = [];
   s.dice = [...racers, 5];
   s.stock = racers.map(() => [5, 3, 2, 2]);
   for (let p of s.players)
@@ -11,6 +12,7 @@ function reset(s) {
 function start(names, turn) {
   let s = {
     players: names.map((name) => ({ name, cash: 3 })),
+    first: turn,
     turn,
     leg: 1,
     board: {},
@@ -176,6 +178,11 @@ function play(s, i, type, c, d) {
     s.dice.splice(s.dice.indexOf(k), 1);
     p.tickets.push([5, 1]);
     end = move(s, k, die());
+    (s.rolled ??= []).push({
+      color: k,
+      face: s.flight.group[0],
+      n: s.flight.n,
+    });
   } else if (type === "ticket" && racers.includes(c) && s.stock[c].length) {
     p.tickets.push([c, s.stock[c].shift()]);
     msg = " backed " + colors[c];

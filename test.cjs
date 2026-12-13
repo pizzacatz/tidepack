@@ -54,3 +54,19 @@ assert.deepEqual(
   leg.receipts[0].rows.map((r) => r.rolls),
   [3, 2],
 );
+// Neither a high leg number nor an empty ticket supply ends a race.
+const longRace = start(["A", "B"], 0);
+longRace.leg = 99;
+longRace.board = { 1: [0, 1, 2, 3, 4], 16: [5, 6] };
+for (let j = 0; j < 5; j++) assert(play(longRace, longRace.turn, "roll"));
+assert.equal(longRace.leg, 100);
+assert(!longRace.over);
+for (const k of [0, 5]) {
+  const race = start(["A", "B"], 0);
+  race.board = { 1: [5, 6], 16: [0, 1, 2, 3, 4] };
+  race.dice = [k];
+  assert(play(race, 0, "roll"));
+  assert(race.over);
+  assert(k === 5 ? race.last.flight.to < 1 : race.last.flight.to > 16);
+  assert(!play(race, 1, "roll"));
+}

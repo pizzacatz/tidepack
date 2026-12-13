@@ -217,7 +217,14 @@ export class Tables extends DurableObject {
       return;
     }
     const [type, c, d] = m.args;
-    if (
+    if (type === "end" || type === "restart") {
+      if (me !== 0 || !v.state) {
+        ws.send(JSON.stringify({ error: "Only the host can manage a race." }));
+        return;
+      }
+      v.state =
+        type === "end" ? null : engine.start(v.names, v.state.first ?? 0);
+    } else if (
       !v.state &&
       me === 0 &&
       type === "vacate" &&

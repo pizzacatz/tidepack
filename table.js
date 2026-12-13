@@ -56,6 +56,9 @@ let names = [],
   key = room && localStorage.getItem("seat:" + room),
   local = false,
   practice = false,
+  testing = false,
+  bots = false,
+  botTimer,
   socket,
   attempts = 0,
   pending = false,
@@ -97,9 +100,15 @@ function home() {
       '</p><button onclick="location.href=location.pathname">Leave table</button>',
   );
 }
+function toggleLabels(on) {
+  localStorage.boardLabels = on ? "yes" : "no";
+  document.body.classList.toggle("labels", on);
+}
+document.body.classList.toggle("labels", localStorage.boardLabels === "yes");
+document.body.classList.toggle("original", localStorage.original === "yes");
 function options() {
   modal(
-    `<h2>Table settings</h2><label>Motion <select onchange="localStorage.pace=speed=+this.value">${["Reduced", "Normal", "Fast"].map((v, i) => `<option value="${i}" ${speed === i ? "selected" : ""}>${v}</option>`).join("")}</select></label><p><label><input style="width:auto" type=checkbox ${sound ? "checked" : ""} onchange="sound=this.checked;localStorage.chime=sound?'yes':'no';chime()"> Sound cues</label></p><label><input style="width:auto" type=checkbox ${muted ? "checked" : ""} onchange="muted=this.checked;localStorage.quiet=muted?'yes':'no'"> Mute reactions and pings</label><p><label><input style="width:auto" type=checkbox ${privateMode ? "checked" : ""} onchange="privateMode=this.checked;localStorage.curtain=privateMode?'yes':'no'"> Hide hand between local turns</label></p><a href="art/camelupRules.pdf" target="_blank">Second edition rulebook ↗</a>`,
+    `<h2>Table settings</h2><p><label><input type=checkbox style="width:auto" ${document.body.classList.contains("labels") ? "checked" : ""} onchange="toggleLabels(this.checked)"> Show piece labels</label></p><p><label><input type=checkbox style="width:auto" ${localStorage.original === "yes" ? "checked" : ""} onchange="document.body.classList.toggle('original',this.checked);localStorage.original=this.checked?'yes':'no'"> Original scanned board</label></p><label>Motion <select onchange="localStorage.pace=speed=+this.value">${["Reduced", "Normal", "Fast"].map((v, i) => `<option value="${i}" ${speed === i ? "selected" : ""}>${v}</option>`).join("")}</select></label><p><label><input style="width:auto" type=checkbox ${sound ? "checked" : ""} onchange="sound=this.checked;localStorage.chime=sound?'yes':'no';chime()"> Sound cues</label></p><label><input style="width:auto" type=checkbox ${muted ? "checked" : ""} onchange="muted=this.checked;localStorage.quiet=muted?'yes':'no'"> Mute reactions and pings</label><p><label><input style="width:auto" type=checkbox ${privateMode ? "checked" : ""} onchange="privateMode=this.checked;localStorage.curtain=privateMode?'yes':'no'"> Hide hand between local turns</label></p><a href="art/camelupRules.pdf" target="_blank">Second edition rulebook ↗</a><p><small>Camel adapted from <a href="https://github.com/twitter/twemoji" target="_blank">Twemoji</a> by Twitter and contributors · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank">CC BY 4.0</a></small></p>`,
   );
 }
 function chime(freq = 640) {
@@ -118,7 +127,7 @@ function chime(freq = 640) {
 }
 function guide() {
   modal(
-    `<h2>Earn the most coins</h2><p>The camels belong to everyone. The camel on top leads a tie. Black and White run backwards and carry passengers but never place.</p><h3>Choose one action per turn</h3><p><b>Take a ticket</b> above the track. Earn its value for first place this leg, 1 for second or lose 1 otherwise.</p><p><b>Tap the pyramid.</b> Take a 1 EP ticket and move a camel with its passengers. The fifth die ends the leg.</p><p><b>Tap a free space.</b> A spectator earns you 1 whenever hit. Cheer pushes the group one more step on top. Boo moves it back one, underneath.</p><p><b>Play a finish card</b> below the track onto First or Last. Earlier correct bets pay 8, 5, 3, 2, then 1. Wrong bets cost 1.</p><p>At six or more players, pair up for the leg to copy each other's best positive ticket. The first crossing in either direction ends the race.</p><a href="art/camelupRules.pdf" target="_blank">Read the full rules ↗</a>`,
+    `<h2>Earn the most coins</h2><p>The camels belong to everyone. The camel on top leads a tie. Black and White run backwards and carry passengers but never place.</p><h3>Choose one action per turn</h3><p><b>Take a ticket</b> above the track. Earn its value for first place this leg, 1 for second or lose 1 otherwise.</p><p><b>Tap the pyramid.</b> Take a 1 EP ticket and move a camel with its passengers. The fifth die settles this leg. Play as many legs as needed until any camel crosses the finish line in either direction.</p><p><b>Tap a free space.</b> A spectator earns you 1 whenever hit. Cheer pushes the group one more step on top. Boo moves it back one, underneath.</p><p><b>Play a finish card</b> below the track onto First or Last. Earlier correct bets pay 8, 5, 3, 2, then 1. Wrong bets cost 1.</p><p>At six or more players, pair up for the leg to copy each other's best positive ticket. The first crossing in either direction ends the race.</p><a href="art/camelupRules.pdf" target="_blank">Read the full rules ↗</a>`,
   );
 }
 function savedRooms() {
@@ -156,7 +165,7 @@ function restore() {
   };
 }
 function landing() {
-  app.innerHTML = `<div class=hero><img class=cover src="art/cards/bettingBack.jpg" alt="Camel Up"><section><div class=kicker>Second edition · 2–8 players</div><h1>At the races</h1><p>Back a camel. Shake the pyramid. Watch the whole stack ride across the finish line.</p><div id=entry><button class=primary onclick="joinForm()">Host online</button><button class=secondary onclick="lobbyLocal()">Pass & play</button><button class=secondary onclick="practiceGame()">Learn by playing</button><p>Joining friends? Open their invitation link.</p>${savedRooms()}</div></section></div>`;
+  app.innerHTML = `<div class=hero><img class=cover src="art/cards/bettingBack.jpg" alt="Camel Up"><section><div class=kicker>Second edition · 2–8 players</div><h1>At the races</h1><p>Back a camel. Shake the pyramid. Watch the whole stack ride across the finish line.</p><div id=entry><button class=primary onclick="joinForm()">Host online</button><button class=secondary onclick="lobbyLocal()">Pass & play</button><button class=secondary onclick="practiceGame()">Learn by playing</button><button class=secondary onclick="testSetup()">Playtest</button><p>Joining friends? Open their invitation link.</p>${savedRooms()}</div></section></div>`;
   if (room) joinForm();
 }
 let widget;
@@ -271,6 +280,52 @@ function lobbyLocal() {
   names = [];
   lobby();
 }
+function testSetup() {
+  modal(
+    `<h2>Playtest locally</h2><label>Seats <select id=count>${Array.from({ length: 7 }, (_, i) => `<option ${i === 2 ? "selected" : ""}>${i + 2}</option>`).join("")}</select></label><p>Play against computer opponents or take every turn yourself. No account, invitation or host password needed.</p><button class=primary onclick="beginTest(true)">Play against bots</button><button onclick="beginTest(false)">Control every seat</button>`,
+  );
+}
+function beginTest(cpu) {
+  const n = Number($("#count").value);
+  dlg.close();
+  testing = local = true;
+  bots = cpu;
+  names = Array.from({ length: n }, (_, i) =>
+    cpu ? (i ? "Bot " + i : "You") : "Player " + (i + 1),
+  );
+  act("start", 0);
+}
+function botMove() {
+  const i = state.turn,
+    p = state.players[i],
+    order = rank(state),
+    chance = Math.random();
+  const tickets = order.filter((c) => state.stock[c].length);
+  if (chance < 0.46) return ["roll"];
+  if (chance < 0.7 && tickets.length)
+    return ["ticket", pick(tickets.slice(0, 2))];
+  if (chance < 0.82) {
+    const d = pick([0, 1]),
+      c = order[d ? 4 : 0];
+    if (!state.bets.flat().some(([j, k]) => j === i && k === c))
+      return ["bet", c, d];
+  }
+  if (chance < 0.93 && !p.tile) {
+    const free = xy.map((_, j) => j + 1).filter((x) => legal(state, i, x));
+    if (free.length) return ["tile", pick(free), pick([1, -1])];
+  }
+  if (names.length >= 6 && p.partner === null) {
+    const j = state.players.findIndex((q, k) => k !== i && q.partner === null);
+    if (j >= 0) return ["pair", j];
+  }
+  return ["roll"];
+}
+function manage(action) {
+  const restart = action === "restart";
+  modal(
+    `<h2>${restart ? "Restart" : "End"} this race?</h2><p>${restart ? "All scores and bets will reset. The same players will start a new race." : "Everyone will return to the lobby. This race will be discarded without awarding a win."}</p><button onclick="popup.close()">Cancel</button><button class=primary onclick="popup.close();act('${action}')">${restart ? "Restart race" : "End race"}</button>`,
+  );
+}
 function practiceGame() {
   practice = local = true;
   names = ["You", "Nora"];
@@ -301,14 +356,25 @@ function act(...args) {
     socket.send(JSON.stringify({ revision, args }));
     return;
   }
+  if (args[0] === "end") {
+    clearTimeout(botTimer);
+    state = null;
+    mode = "";
+    cover = false;
+    practice = testing = bots = false;
+    me = 0;
+    lobby();
+    return;
+  }
   let next = structuredClone(state);
-  if (args[0] === "start" || args[0] === "rematch") next = start(names, first);
-  else if (!play(next, practice ? state.turn : me, ...args))
+  if (args[0] === "start" || args[0] === "rematch" || args[0] === "restart")
+    next = start(names, first);
+  else if (!play(next, practice || bots ? state.turn : me, ...args))
     return toast("Choose a legal move");
   queue.push({
     state: next,
     names,
-    me: practice ? 0 : next.turn,
+    me: practice || bots ? 0 : next.turn,
     revision: revision + 1,
     online: [],
   });
@@ -335,7 +401,7 @@ async function pump() {
       }
     }
     ({ names, state, me, revision, online } = data);
-    if (old?.over && !state?.over) dlg.close();
+    if (old && changed && (!state || !state.last)) dlg.close();
     if (changed) {
       mode = "";
       selected = -1;
@@ -346,8 +412,20 @@ async function pump() {
       return;
     }
     const scored =
-      changed && old && !old.over && (state.leg !== old.leg || state.over);
-    if (local && privateMode && !practice && old && changed && !state.over)
+      changed &&
+      old &&
+      !old.over &&
+      state.last &&
+      (state.leg !== old.leg || state.over);
+    if (
+      local &&
+      privateMode &&
+      !practice &&
+      !testing &&
+      old &&
+      changed &&
+      !state.over
+    )
       cover = true;
     render();
     if (changed && me === state.turn && !state.over) chime();
@@ -363,17 +441,20 @@ async function pump() {
           );
       });
     if (scored && state.receipts?.length) receipt(0);
-    if (practice && state.turn === 1 && !state.over)
-      setTimeout(function practiceRoll() {
-        if (state.turn !== 1 || state.over) return;
-        if (dlg.open) {
-          dlg.addEventListener("close", () => setTimeout(practiceRoll, 450), {
-            once: true,
-          });
+    clearTimeout(botTimer);
+    if ((bots || practice) && state.turn !== 0 && !state.over) {
+      const rev = revision;
+      function playBot() {
+        if (!state || revision !== rev || state.turn === 0 || state.over)
+          return;
+        if (dlg.open || busy) {
+          botTimer = setTimeout(playBot, 250);
           return;
         }
-        act("roll");
-      }, 900);
+        act(...(bots ? botMove() : ["roll"]));
+      }
+      botTimer = setTimeout(playBot, speed === 0 ? 220 : 750);
+    }
   } finally {
     busy = false;
     pump();
@@ -384,8 +465,10 @@ const tint = (c) =>
   `background:${paint[c]};color:${[4, 5].includes(c) ? "white" : "#16101a"}`;
 const chip = (c, txt = letters[c]) =>
   `<i class=chip style="${tint(c)}" title="${colors[c]}">${txt}</i>`;
+// Twemoji U+1F42A, Twitter and contributors, CC BY 4.0. Recolored and mirrored.
 function camel(c, j, n, x) {
-  return `<svg id="camel${c}" class=animal style="bottom:${13 + j * Math.min(40, (x === 3 || x === 4 ? 62 : 106) / n)}%" viewBox="0 0 104 63" aria-hidden="true"><g transform="${c >= 5 ? "translate(104 0) scale(-1 1)" : ""}"><path fill="${paint[c]}" stroke="#432322" stroke-width="3" stroke-linejoin="round" d="M6 45Q4 28 14 25Q25 0 39 19Q55 -4 66 24Q73 30 74 6L80 9L86 4L89 12L100 16Q102 25 91 24L86 23Q83 41 72 44L76 58H62L56 45H31L22 58H9L16 39Q11 36 6 45Z"/><path fill="#612b18" stroke="#ffdb88" stroke-width="2" d="M26 22H57L54 40L41 46L28 40Z"/><circle cx="85" cy="15" r="2.5" fill="#3c2021"/><path d="M74 24L84 28M17 26Q23 11 30 17" fill="none" stroke="#fff5" stroke-width="4"/></g><text x="${c >= 5 ? 63 : 41}" y="39" text-anchor="middle" fill="white" font-size="18" font-weight="bold">${letters[c]}</text></svg>`;
+  const spread = Math.min(45, 80 / Math.max(1, n - 1));
+  return `<svg id="camel${c}" class=animal style="color:${paint[c]};bottom:${7 + j * spread - (n - 1) * spread * 0.42}%" viewBox="-1 -1 38 38" aria-hidden="true"><g transform="${c < 5 ? "translate(36 0) scale(-1 1)" : ""}" stroke="${c === 5 ? "#fff3da" : "#3a211a"}" stroke-width=".85" stroke-linejoin="round"><path fill="currentColor" d="M31.595 15.007c-1.75-3.623-5.934-9.053-9.531-9.053-4.071 0-8.228 7.259-10.071 10.378-.176.299-.321.578-.464.857-3.371-1.182-.536-6.631-.536-10.463 0-.957-.138-1.637-.44-2.119.489-.606.586-1.347.192-1.699-.413-.367-1.195-.163-1.745.456-.08.089-.129.186-.189.28-.424-.067-.903-.102-1.472-.102-.565 0-2.916.266-4.229.791C-.007 5.582.993 9 1.993 9h4c1 0 .756 2.31 0 4.726-.83 2.654-1.439 5.145-1 6.606.808 2.687 3.712 3.589 6.164 3.86 1.059 2.659 1.517 6.455 1.473 7.962-.059 2 1.94 2.059 1.999.059.036-1.211-.102-3.68.143-5.781.658 2.833.935 6.097.899 7.314-.059 1.998 1.94 2.057 1.999.059.047-1.602-.182-6.36.559-8.982.507.017 1.044.03 1.619.035 1.774.09 3.726.085 5.506-.015 1.05 1.592 1.996 2.991 1.982 3.435-.029 1-1.117 3.969-1.146 4.969-.029 1 .94 2.029 1.999.059.648-1.205 1.324-3.419 1.536-5.421.171.364.274.656.269.843-.029 1-.97 3.93-.999 4.93-.029.998.941 2.027 1.999.059 1.059-1.971 1.998-4.898 1.058-6.928-.797-1.72.431-4.165.824-7.914 1.082 1.665 1.117 3.351 1.118 3.459 0 .553.447 1 1 1 .553 0 1-.447 1-1-.001-.215-.067-4.85-4.399-7.327z"/><path fill="${c === 5 ? "white" : "#292F33"}" d="M8.28 5.571c-.016.552-.477.986-1.029.97-.552-.016-.986-.477-.97-1.029.016-.552.477-.986 1.029-.97.552.016.986.477.97 1.029z"/></g><text x="${c < 5 ? 14 : 22}" y="21" text-anchor="middle" fill="white" stroke="#301b19" stroke-width="2" paint-order="stroke" font-size="11" font-weight="bold">${letters[c]}</text></svg>`;
 }
 const pyramid = `<svg viewBox="0 0 146 116" aria-hidden="true"><defs><linearGradient id="sand"><stop stop-color="#ffdf78"/><stop offset="1" stop-color="#d88a2d"/></linearGradient></defs><path fill="#582c18" d="M72 1L145 86L80 114L1 91Z"/><path fill="url(#sand)" d="M72 6L80 108L6 89Z"/><path fill="#aa5624" d="M72 6L80 108L140 85Z"/><path fill="none" stroke="#733411" stroke-width="2" d="M54 29L75 34L88 27M42 44L76 51L99 42M30 60L77 69L113 56M18 75L78 89L127 72M57 47L46 63M48 78L38 97M87 49L93 64M111 57L122 74"/><path fill="#fff2b1" d="M72 6L74 33L54 29Z"/></svg>`;
 const can = () => state && !state.over && state.turn === me && !cover;
@@ -400,10 +483,10 @@ function choose(m = "", c = -1) {
 }
 function slot(i) {
   const [x, y] = xy[i - 1];
-  return `left:${x / 5.14}%;top:${(y - 222) / 3.78}%`;
+  return `left:${x / 5.14}%;top:${y / 6}%`;
 }
 function pile(k) {
-  return `<button class="finish ${mode === "card" ? "target" : ""}" id=pile${k} onclick="finish(${k})" aria-label="Overall ${k ? "loser" : "winner"}, ${state.bets[k].length} bets"><span>${k ? "Last" : "First"} · ${state.bets[k].length}</span></button>`;
+  return `<button title="${k ? "Last" : "First"} · ${state.bets[k].length} bets" style="--depth:${Math.min(5, state.bets[k].length)}px" class="finish ${state.bets[k].length ? "dealt" : ""} ${mode === "card" ? "target" : ""}" id=pile${k} onclick="finish(${k})" aria-label="Overall ${k ? "loser" : "winner"}, ${state.bets[k].length} bets"><span>${k ? "Last" : "First"} · ${state.bets[k].length}</span></button>`;
 }
 function finish(k) {
   if (mode === "card" && can()) return act("bet", selected, k);
@@ -417,7 +500,7 @@ function finish(k) {
 function ticket(c) {
   let a = state.stock[c],
     idx = c * 4 + 4 - a.length;
-  return `<button class="ticket ${a.length ? (can() && !mode ? "playable" : "") : "empty"}" id=ticket${c} style="background-position:${(idx % 5) * 25}% ${Math.floor(idx / 5) * 50}%" onclick="take(${c})" aria-label="${colors[c]} ticket, ${a[0] ?? "sold out"}, ${a.length} left" title="${a.length} left · First +${a[0] || 0}, second +1, otherwise −1"><strong>${a[0] || "–"}</strong><i class=stock aria-hidden=true>${"•".repeat(a.length)}</i><span>${colors[c]}</span></button>`;
+  return `<button class="ticket ${a.length ? (can() && !mode ? "playable" : "") : "empty"}" id=ticket${c} style="left:${[12.8, 23.1, 33.5, 44, 54.8][c]}%;top:${[41.7, 38.3, 35.1, 31.9, 28.9][c]}%;background-position:${(idx % 5) * 25}% ${Math.floor(idx / 5) * 50}%" onclick="take(${c})" aria-label="${colors[c]} ticket, ${a[0] ?? "sold out"}, ${a.length} left" title="${a.length} left · First +${a[0] || 0}, second +1, otherwise −1"><strong>${a[0] || "–"}</strong><i class=stock aria-hidden=true>${"•".repeat(a.length)}</i><span>${colors[c]}</span></button>`;
 }
 function take(c) {
   let a = state.stock[c];
@@ -520,7 +603,7 @@ function render() {
         : mode === "tile"
           ? "Choose a lit space"
           : mode === "card"
-            ? colors[selected] + " → First or Last?"
+            ? colors[selected] + " → First ↖ or Last ↗?"
             : mode === "pair"
               ? "Choose a partner"
               : mode === "ping"
@@ -531,28 +614,28 @@ function render() {
   document.title = (can() ? "Your turn · " : "") + "Camel Up";
   app.innerHTML = `<div class=layout><section class=surface>
  <div class="bar ${can() ? "ready" : ""}" aria-live=polite><b>${s.over ? "Finish" : names[s.turn]}</b><span>${prompt}</span>${mode || inspect ? '<button class=secondary onclick="inspect=false;choose()">Cancel</button>' : `<span>Leg ${s.leg} · ${6 - s.dice.length}/5</span>`}</div>
- <div class=supply>${pile(0)}${racers.map(ticket).join("")}${pile(1)}</div>
- <div class=track><span class=arrow style="left:32%;top:8%">⚑ →</span>${
+ <div class=track>${pile(0)}${racers.map(ticket).join("")}${pile(1)}<span class=arrow style="left:35%;top:52%">⚑ →</span>${
    s.over
      ? Object.entries(s.board)
          .filter(([x, a]) => (x < 1 || x > 16) && a.length)
          .map(
            ([, a]) =>
-             `<button class=spot style="left:34%;top:15%" onclick="positions()">${a.map((c, j) => camel(c, j, a.length, 3)).join("")}<span class=num>Finish</span></button>`,
+             `<button class=spot style="left:36%;top:52%" onclick="positions()">${a.map((c, j) => camel(c, j, a.length, 3)).join("")}<span class=num>Finish</span></button>`,
          )
          .join("")
      : ""
  }${xy.map((_, j) => space(j + 1)).join("")}
  <button id=pyramid class="pyramid ${can() && !mode ? "playable" : ""}" aria-label="Roll pyramid for a 1 EP ticket" onclick="roll()">${pyramid}<span class=mini>${can() && !mode ? "Roll · +1" : "Pyramid"}</span></button>
- <div class=dies>${[...racers, 5].map((c) => `<div title="${c === 5 ? "Grey" : colors[c]} · ${s.dice.includes(c) ? "remaining" : "rolled"}" class="die ${s.dice.includes(c) ? "" : "spent"}" style="${c === 5 ? "background:#968d86" : tint(c)}">${s.dice.includes(c) ? (c === 5 ? "↶" : letters[c]) : "✓"}</div>`).join("")}</div>
+ <button class=rolls aria-label="Pyramid tickets" onclick="roll()" title="Roll the pyramid · ${Math.max(0, state.dice.length - 1)} tickets left"></button>
+ ${(s.rolled || []).map(({ color, face, n }, j) => `<span class="die shown" aria-label="${colors[face]} rolled ${n}" style="left:${[74, 74, 73.5, 70.8, 65][j]}%;top:${[56.1, 62.5, 67.6, 73.2, 76.5][j]}%;${color === 5 ? "background:#968d86;color:" + paint[face] : tint(color)}">${["", "⚀", "⚁", "⚂"][n]}</span>`).join("")}
  <button class=order onclick="positions()" aria-label="Race order ${r.map((c) => colors[c]).join(", ")}">⚑ ${r.map((c) => chip(c)).join("")}</button>
  ${mode === "space" ? `<div class=popupTile><b>Space ${selected} · Earn 1 EP when hit</b><br><button class=primary onclick="act('tile',selected,1)">Cheer +1<br><small>On top</small></button><button class=secondary onclick="act('tile',selected,-1)">Boo −1<br><small>Underneath</small></button><button onclick="choose()">Cancel</button></div>` : ""}</div>
- <div class=hand>${racers.map(card).join("")}<button class=tileButton onclick="if(can()&&!inspect)choose('tile');else guide()" aria-label="Place spectator tile">${tile(me, 0)}</button>${names.length >= 6 && p.partner === null && can() ? `<button class=secondary aria-label="Choose partner" onclick="choose('pair')">🤝</button>` : ""}</div>
- <div class=caption>${practice ? lesson() : mode === "card" ? "Tap a pile above the track to commit your secret bet." : s.log[0] || "Take a ticket above, roll the pyramid, tap a space or play a card below."}</div>
+ <div class=hand>${racers.map(card).join("")}<button class="tileButton ${p.tile ? "muted" : ""}" onclick="if(can()&&!inspect)choose('tile');else guide()" aria-label="Place spectator tile">${tile(me, 0)}</button>${names.length >= 6 && p.partner === null && can() ? `<button class=secondary aria-label="Choose partner" onclick="choose('pair')">🤝</button>` : ""}</div>
+ <div class="caption ${practice || mode ? "guide" : ""}">${practice ? lesson() : mode === "card" ? "Tap the upper left pile for first or the upper right pile for last." : s.log[0] || "Take a ticket above, roll the pyramid, tap a space or play a card below."}</div>
  ${cover ? `<div class=private><h2>Pass to ${names[me]}</h2><button class=primary onclick="cover=false;render()">Show my hand</button></div>` : ""}
  </section><aside class=rack><div class=row><b class=grow>${s.over ? "Final scores" : "At the table"}</b><button onclick="positions()">Race order</button></div>
  ${s.players.map(seat).join("")}
- <div class=toolbar><button onclick="choose();inspect=true;render()">Inspect</button>${s.receipts?.length ? '<button onclick="receipt(0)">Scores</button>' : ""}${s.over ? rematch() : ""}${!local ? `<button onclick="choose('ping')">Ping</button><button onclick="recovery()">Seat backup</button><button onclick="navigator.clipboard.writeText(location.href).then(()=>toast('Room link copied'))">Link</button>` : ""}</div>
+ <div class=toolbar>${local || me === 0 ? `<button onclick="manage('restart')">Restart</button><button onclick="manage('end')">End game</button>` : ""}<button onclick="choose();inspect=true;render()">Inspect</button>${s.receipts?.length ? '<button onclick="receipt(0)">Scores</button>' : ""}${s.over ? rematch() : ""}${!local ? `<button onclick="choose('ping')">Ping</button><button onclick="recovery()">Seat backup</button><button onclick="navigator.clipboard.writeText(location.href).then(()=>toast('Room link copied'))">Link</button>` : ""}</div>
  ${!local && !muted ? `<div class=toolbar>${emojis.map((v, i) => `<button onclick="sendSignal(${i})">${v}</button>`).join("")}</div>` : ""}
  <div class=history aria-label="Race history">${s.log.map((l) => `<div>${l}</div>`).join("") || "The top camel leads a tie."}</div></aside></div>`;
   if (focus) document.getElementById(focus)?.focus({ preventScroll: true });
@@ -611,6 +694,7 @@ function receipt(j) {
           .join(" & ")
       : "Leg " + a.leg + " settled"
   }</h2>
+ ${end && state.last?.flight ? `<p>${colors[state.last.flight.group[0]]} crossed the finish line${state.last.flight.to < 1 ? " in reverse" : ""}.</p>` : !state.over && !j ? `<p>Leg ${state.leg} is next. The race continues until a camel crosses the line.</p>` : ""}
  <p>1st ${chip(a.order[0], colors[a.order[0]])} · 2nd ${chip(a.order[1], colors[a.order[1]])}</p>
  <table><tr><th>Seat</th><th>Start</th><th>Tile</th><th>Bets</th><th>Roll</th><th>Pair</th><th>EP</th></tr>
  ${a.rows.map((r, i) => `<tr><td>${names[i]}</td>${[r.open, r.tile, r.tickets, r.rolls, r.bonus, r.total].map((n) => `<td>${n}</td>`).join("")}</tr>`).join("")}</table><small>Leg totals stop at zero. Finish cards settle separately.</small>
@@ -686,7 +770,7 @@ async function animateMove(m) {
     const dieEl = document.createElement("div");
     dieEl.className = "die marker";
     dieEl.style.cssText =
-      tint(k) + ";left:43%;top:50%;width:10cqw;height:10cqw;font-size:6cqw";
+      tint(k) + ";left:43%;top:71%;width:10cqw;height:10cqw;font-size:6cqw";
     dieEl.textContent = f.n;
     $(".track").append(dieEl);
     await dieEl.animate(
