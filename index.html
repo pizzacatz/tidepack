@@ -1,6 +1,170 @@
-<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Camel Up • Race table</title>
-<style>
-*{box-sizing:border-box}body{margin:0;background:#e9dfca;color:#332339;font:16px system-ui}header{background:#282238;color:white;padding:14px 4%;display:flex;justify-content:space-between;align-items:center}strong{font: bold 25px Georgia;color:#ffd47d}a{color:inherit}main{display:grid;grid-template-columns:minmax(300px,610px) minmax(320px,400px);gap:18px;max-width:1050px;margin:20px auto;padding:0 12px;align-items:start}#board{position:relative;background:url(art/camelboard.jpg) center/100% 100%;aspect-ratio:514/600;container-type:inline-size;border-radius:14px;box-shadow:0 4px 15px #45262144}section{padding:16px;margin-bottom:12px;background:#fffaf0;border-radius:12px;box-shadow:0 2px 4px #4322}button,input,select{font:inherit;border:none;padding:10px;border-radius:7px;margin:3px;background:#e6dbc4;max-width:96%}button{cursor:pointer;font-weight:650}button:hover{filter:brightness(1.1);outline:2px solid #be8530}.primary{background:#096760;color:white}h2,h3{font-family:Georgia;margin:4px 0 12px}small{display:block;line-height:1.65}.piece{position:absolute;transform:translate(-50%,-50%);text-align:center;font:bold 2.6cqw system-ui;color:white;text-shadow:0 1px 3px #000}.piece svg{display:block;width:10cqw;height:6cqw;margin-top:-1.6cqw;filter:drop-shadow(1px 2px 1px #39232788)}.badge{background:#32253bde;border-radius:12px;padding:2px 6px;white-space:nowrap}.active{border-left:5px solid teal;padding-left:7px;background:#e3f2e9}article{padding:6px;border-bottom:1px solid #eadfcf}b{color:#8d4023}#status{text-align:center;background:#ffc868}#status:empty{display:none}#history{max-height:160px;overflow:auto} @media(max-width:730px){main{display:block;margin:10px auto}#board{margin-bottom:12px}}
-</style>
-<header><strong>CAMEL UP</strong>Second edition<a href="art/camelupRules.pdf" target="_blank">Rulebook ↗</a></header><div id=status></div><main><div id=board></div><div id=panel></div></main>
-<script src=peerjs.min.js></script><script src=game.js></script><script src=table.js></script></html>
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>Camel Up • Race table</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #e9dfca;
+      color: #332339;
+      font: 16px system-ui;
+    }
+    header {
+      background: #282238;
+      color: white;
+      padding: 14px 4%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    strong {
+      font: bold 25px Georgia;
+      color: #ffd47d;
+    }
+    a {
+      color: inherit;
+    }
+    main {
+      display: grid;
+      grid-template-columns: minmax(300px, 610px) minmax(320px, 400px);
+      gap: 18px;
+      max-width: 1050px;
+      margin: 20px auto;
+      padding: 0 12px;
+      align-items: start;
+    }
+    #board {
+      position: relative;
+      background: url(art/camelboard.jpg) center/100% 100%;
+      aspect-ratio: 514/600;
+      container-type: inline-size;
+      border-radius: 14px;
+      box-shadow: 0 4px 15px #45262144;
+    }
+    section {
+      padding: 16px;
+      margin-bottom: 12px;
+      background: #fffaf0;
+      border-radius: 12px;
+      box-shadow: 0 2px 4px #4322;
+    }
+    button,
+    input,
+    select {
+      font: inherit;
+      border: none;
+      padding: 10px;
+      border-radius: 7px;
+      margin: 3px;
+      background: #e6dbc4;
+      max-width: 96%;
+    }
+    button {
+      cursor: pointer;
+      font-weight: 650;
+    }
+    button:hover {
+      filter: brightness(1.1);
+      outline: 2px solid #be8530;
+    }
+    .primary {
+      background: #096760;
+      color: white;
+    }
+    h2,
+    h3 {
+      font-family: Georgia;
+      margin: 4px 0 12px;
+    }
+    small {
+      display: block;
+      line-height: 1.65;
+    }
+    .piece {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      text-align: center;
+      font: bold 2.6cqw system-ui;
+      color: white;
+      text-shadow: 0 1px 3px #000;
+    }
+    .piece svg {
+      display: block;
+      width: 10cqw;
+      height: 6cqw;
+      margin-top: -1.6cqw;
+      filter: drop-shadow(1px 2px 1px #39232788);
+    }
+    .badge {
+      background: #32253bde;
+      border-radius: 12px;
+      padding: 2px 6px;
+      white-space: nowrap;
+    }
+    .active {
+      border-left: 5px solid teal;
+      padding-left: 7px;
+      background: #e3f2e9;
+    }
+    article {
+      padding: 6px;
+      border-bottom: 1px solid #eadfcf;
+    }
+    b {
+      color: #8d4023;
+    }
+    #status {
+      text-align: center;
+      background: #ffc868;
+    }
+    #status:empty {
+      display: none;
+    }
+    #history {
+      max-height: 160px;
+      overflow: auto;
+    }
+    @media (max-width: 730px) {
+      main {
+        display: block;
+        margin: 10px auto;
+      }
+      #board {
+        margin-bottom: 12px;
+      }
+    }
+    summary {
+      cursor: pointer;
+      font-weight: 600;
+      color: #096760;
+      padding: 10px 0;
+    }
+    details {
+      border-top: 1px solid #eadfcf;
+      margin-top: 8px;
+    }
+    h3 {
+      margin-top: 12px;
+    }
+  </style>
+  <header>
+    <strong>CAMEL UP</strong>Second edition<a
+      href="art/camelupRules.pdf"
+      target="_blank"
+      >Rulebook ↗</a
+    >
+  </header>
+  <div id="status"></div>
+  <main>
+    <div id="board"></div>
+    <div id="panel"></div>
+  </main>
+  <script src="peerjs.min.js"></script>
+  <script src="game.js"></script>
+  <script src="table.js"></script>
+</html>
