@@ -1658,7 +1658,13 @@ async function revealFinish(a) {
     stage.remove();
   }
 }
+function finishCamel(c, first) {
+  const art = $("#camel" + c + " g").cloneNode(true);
+  art.setAttribute("transform", first ? "translate(128 0) scale(-1 1)" : "");
+  return `<div class=finishCamel><svg viewBox="0 0 128 128" aria-hidden="true">${art.outerHTML}</svg><span>${first ? "First" : "Last"} · ${colors[c]}</span></div>`;
+}
 function celebrate() {
+  const race = state.receipts[0].order;
   const order = state.players
     .map((p, i) => ({ ...p, i }))
     .sort((a, b) => b.cash - a.cash);
@@ -1672,13 +1678,15 @@ function celebrate() {
     .join("");
   modal(`<section class=ceremony>
  <div class=laurels>
- <svg viewBox="-5 -12 210 92" aria-hidden="true">
+ <div class=trophyRow>${finishCamel(race[0], true)}
+ <svg class=trophy viewBox="-5 -12 210 92" aria-hidden="true">
  <defs><linearGradient id="gold"><stop stop-color="#d88321"/><stop offset=".36" stop-color="#fff4a6"/><stop offset=".8" stop-color="#ffc74d"/><stop offset="1" stop-color="#d88223"/></linearGradient></defs>
  <path fill="none" stroke="#ffd465" stroke-width="5" d="M80 19H64Q64 43 90 43M120 19H136Q136 43 110 43"/>
  <path fill="url(#gold)" d="M76 9H124Q124 44 104 51V60L117 66V71H83V66L96 60V51Q76 44 76 9"/>
  <path fill="#a95a19" d="M100 17L103 25L112 26L105 32L107 40L100 35L93 40L95 32L88 26L97 25Z"/>
  <g fill="#ffdb82">${[1, -1].map((d) => `<g transform="translate(100 0) scale(${d} 1)">${Array.from({ length: 7 }, (_, i) => `<path transform="rotate(${i * 10 - 75} 0 -12)" d="M21 73Q14 69 15 61Q23 66 21 73M21 73Q30 72 32 64Q24 66 21 73"/>`).join("")}</g>`).join("")}</g>
  </svg>
+ ${finishCamel(race.at(-1), false)}</div>
  <div class=victoryTitle>${champs.length > 1 ? "Shared victory" : "Race champion"}</div>
  <div class=champions>${champs.map((p) => `<div>${portrait(p.i)}<strong>${p.name}</strong></div>`).join("")}</div>
  <div class=jackpot>E£${champs[0].cash}${champs.length > 1 ? " each" : ""}</div>
@@ -1690,7 +1698,7 @@ function celebrate() {
   if (speed) {
     const hero = scene.querySelector(".laurels");
     hero
-      .querySelector("svg")
+      .querySelector(".trophy")
       .animate(
         [
           { transform: "translateY(20px) scale(.3)", opacity: 0 },

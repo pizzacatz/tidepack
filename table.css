@@ -2290,3 +2290,31 @@ dialog.showdown {
 .opening .stackFrame {
   visibility: hidden;
 }
+.trophyRow {
+  display: grid;
+  grid-template-columns: 1fr 38% 1fr;
+  align-items: center;
+  justify-items: center;
+  margin: 0 auto 12px;
+}
+.trophyRow .trophy {
+  max-width: 100%;
+}
+.finishCamel {
+  font: bold clamp(11px, 2.9vw, 15px) system-ui;
+  color: #fff1ce;
+}
+.finishCamel svg {
+  height: clamp(44px, 7.5dvh, 76px);
+  filter: drop-shadow(0 3px 3px #0006);
+  margin-bottom: 4px;
+}
+@media (max-width: 520px) {
+  .trophyRow {
+    margin-top: 20px;
+    grid-template-columns: 1fr 33% 1fr;
+  }
+  .finishCamel {
+    font-size: clamp(10px, 3.2vw, 14px);
+  }
+}
