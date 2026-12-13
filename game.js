@@ -163,7 +163,8 @@ function settle(s, end) {
       " second",
   );
   if (end) {
-    s.bets.forEach((deck, k) => {
+    [1, 0].forEach((k) => {
+      const deck = s.bets[k];
       let hits = 0;
       for (let [i, c] of deck) {
         let v = c === r[k ? 4 : 0] ? ([8, 5, 3, 2][hits++] ?? 1) : -1;

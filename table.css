@@ -1787,3 +1787,97 @@ body:has(#cardPreview:not([hidden])) .held b {
 .track .dimStack {
   opacity: 0.26;
 }
+.settlingRace .history,
+.settlingRace .caption,
+.settlingRace .toolbar {
+  visibility: hidden;
+}
+.settlingRace #app,
+.settlingRace #rail {
+  pointer-events: none;
+}
+dialog.showdown {
+  width: min(92vw, 460px);
+  padding: clamp(10px, 3vh, 30px);
+  color: #fff1cb;
+  text-align: center;
+  border: 1px solid #ffcf74;
+  background: radial-gradient(
+    ellipse at 50% 43%,
+    #884927,
+    #32192b 65%,
+    #160f20
+  );
+  box-shadow: 0 14px 90px #14080dcc;
+  overflow: visible;
+}
+.showdown::backdrop {
+  background: #140818ae;
+}
+.showdown .roundTitle {
+  text-transform: uppercase;
+  letter-spacing: 0.17em;
+  color: #ffce72;
+  font-weight: bold;
+}
+.showdown h2 {
+  font-size: clamp(18px, 3.3dvh, 32px);
+  margin: 1dvh 0 2dvh;
+  color: inherit;
+}
+.turnCard {
+  height: min(38dvh, 70vw, 350px);
+  aspect-ratio: 342/524;
+  margin: auto;
+  position: relative;
+  transform-style: preserve-3d;
+}
+.turnCard div {
+  position: absolute;
+  inset: 0;
+  border-radius: 6%;
+  backface-visibility: hidden;
+  box-shadow:
+    0 6px 24px #13071999,
+    0 0 28px #fbb54155;
+}
+.flipFace {
+  background-size: 300% 200%;
+}
+.flipBack {
+  background-size: 100% 100%;
+  transform: rotateY(180deg);
+}
+.showdown section {
+  height: 5.7em;
+  margin: 2dvh auto 1dvh;
+  font-size: clamp(15px, 2.3dvh, 22px);
+  line-height: 1.35;
+}
+.showdown strong {
+  display: block;
+  font-size: 2em;
+}
+.showdown .hit {
+  color: #8ef7aa;
+}
+.showdown .miss {
+  color: #ff9683;
+}
+@media (max-height: 520px) {
+  dialog.showdown {
+    width: 94vw;
+    padding: 8px 8px 8px 36vw;
+    max-height: 98dvh;
+  }
+  .turnCard {
+    position: absolute;
+    left: 4vw;
+    top: 50%;
+    translate: 0 -50%;
+    height: min(72dvh, 42vw);
+  }
+}
+.showdown button {
+  color: #432635;
+}

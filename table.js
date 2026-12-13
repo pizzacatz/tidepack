@@ -488,6 +488,11 @@ async function pump() {
       !state.over
     )
       cover = true;
+    const finishing = scored && state.over && state.receipts?.length;
+    if (finishing) {
+      dlg.close();
+      document.body.classList.add("settlingRace");
+    }
     render();
     if (changed && speed && state.last?.type === "pair")
       document.querySelectorAll(".handshake.paired").forEach((el) =>
@@ -509,9 +514,16 @@ async function pump() {
       });
     if (scored && state.receipts?.length) {
       try {
-        if (!document.hidden) await payLeg(state.receipts[0]);
+        if (!document.hidden) {
+          await payLeg(state.receipts[0]);
+          if (finishing) await revealFinish(state.receipts[0]);
+        }
       } finally {
-        if (state.over) receipt(0);
+        if (finishing) {
+          document.body.classList.remove("settlingRace");
+          render();
+          receipt(0);
+        }
       }
     }
     clearTimeout(botTimer);
@@ -1115,8 +1127,8 @@ async function payLeg(a) {
         delta = row.total - before;
       const pile = $("#seat" + i + " .money");
       const balance = pile.querySelector("b");
+      balance.textContent = rate ? before : row.total;
       if (!delta) return;
-      if (rate) balance.textContent = before;
       const tag = document.createElement("span");
       tag.className = "delta" + (delta < 0 ? " loss" : "");
       tag.textContent = (delta > 0 ? "+" : "−") + Math.abs(delta);
@@ -1192,11 +1204,99 @@ async function payLeg(a) {
     state.players.forEach((p, i) => {
       const pile = $("#seat" + i + " .money");
       if (rate) pile.querySelector(".delta")?.remove();
-      pile.querySelector("b").textContent = p.cash;
+      pile.querySelector("b").textContent = a.rows[i].total;
     });
   }
 }
 
+async function revealFinish(a) {
+  if (!a.reveals.length) return;
+  const stage = document.createElement("dialog");
+  stage.className = "showdown";
+  stage.setAttribute("aria-label", "Final bets");
+  stage.innerHTML =
+    '<div class=roundTitle></div><h2></h2><div class=turnCard><div class=flipFace></div><div class=flipBack></div></div><section aria-live="polite"></section><button>Skip to scores</button>';
+  document.body.append(stage);
+  const card = stage.querySelector(".turnCard"),
+    result = stage.querySelector("section");
+  const cash = a.rows.map((r) => r.total);
+  let stop;
+  const skipped = new Promise((resolve) => (stop = resolve));
+  stage.querySelector("button").onclick = () => stage.close();
+  stage.onclose = () => stop(true);
+  const rate = speed || 1;
+  const wait = (ms) =>
+    Promise.race([skipped, new Promise((done) => setTimeout(done, ms / rate))]);
+  try {
+    stage.showModal();
+    for (const k of [1, 0]) {
+      const deck = a.reveals.filter((b) => b.k === k);
+      const pile = $("#pile" + k);
+      for (const [j, b] of deck.entries()) {
+        if (document.hidden || !stage.open) return;
+        const { i, c, v } = b;
+        const idx = [4, 2, 0, 3, 1][c],
+          art = decks[character(i)];
+        stage.querySelector(".roundTitle").textContent =
+          (k ? "Last" : "First") + " place · " + (j + 1) + " of " + deck.length;
+        stage.querySelector("h2").textContent =
+          colors[a.order[k ? 4 : 0]] +
+          (k ? " finished last" : " finished first");
+        result.replaceChildren();
+        card.querySelector(".flipBack").style.backgroundImage =
+          "url(art/cards/" + art + "B.jpg)";
+        const face = card.querySelector(".flipFace");
+        face.style.backgroundImage = "url(art/cards/" + art + "Deck.jpg)";
+        face.style.backgroundPosition =
+          (idx % 3) * 50 + "% " + Math.floor(idx / 3) * 100 + "%";
+        const left = deck.length - j - 1;
+        pile.classList.toggle("dealt", left > 0);
+        pile.style.setProperty("--depth", Math.min(left, 5) + "px");
+        card.style.transform = "rotateY(180deg)";
+        if (speed) {
+          const [x, y] = rect(pile),
+            [cx, cy] = rect(card);
+          const scale = pile.offsetWidth / card.offsetWidth;
+          const flip = card.animate(
+            [
+              {
+                transform: `translate(${x - cx}px,${y - cy}px) scale(${scale}) rotateZ(${k ? 9 : -10}deg) rotateY(180deg)`,
+              },
+              {
+                transform: "translateY(-3%) scale(1.04) rotateY(180deg)",
+                offset: 0.48,
+              },
+              { transform: "rotateY(0deg)" },
+            ],
+            { duration: (j ? 740 : 1050) / rate, easing: "ease-in-out" },
+          );
+          if (await Promise.race([skipped, flip.finished.then(() => false)]))
+            return;
+        } else if (await wait(350)) return;
+        card.style.transform = "none";
+        const before = cash[i];
+        cash[i] = Math.max(0, before + v);
+        const gain = cash[i] - before;
+        $("#seat" + i + " .money b").textContent = cash[i];
+        result.innerHTML = `<div>${names[i]} picked ${colors[c]}</div><strong class="${v > 0 ? "hit" : "miss"}">${gain > 0 ? "+" : gain < 0 ? "−" : ""}${Math.abs(gain)} EP</strong><div>${before} → ${cash[i]} EP${gain === 0 ? " · No coins to lose" : ""}</div>`;
+        chime(v > 0 ? 880 : 225);
+        if (speed)
+          result.animate(
+            [
+              { opacity: 0, transform: "scale(.8)" },
+              { opacity: 1, transform: "scale(1.08)" },
+              { transform: "none" },
+            ],
+            { duration: 340 / rate },
+          );
+        if (await wait(1450)) return;
+      }
+    }
+    chime(1046);
+  } finally {
+    stage.remove();
+  }
+}
 function receipt(j) {
   const a = state.receipts[j],
     end = state.over && !j,
@@ -1210,11 +1310,12 @@ function receipt(j) {
           .join(" & ")
       : "Leg " + a.leg + " settled"
   }</h2>
+ ${end ? `<h3>Final standings</h3>${sorted.map((q) => `<div>${q.name} · <b>${q.cash} EP</b></div>`).join("")}` : ""}
  ${end && state.last?.flight ? `<p>${colors[state.last.flight.group[0]]} crossed the finish line${state.last.flight.to < 1 ? " in reverse" : ""}.</p>` : !state.over && !j ? `<p>Leg ${state.leg} is next. The race continues until a camel crosses the line.</p>` : ""}
  <p>1st ${chip(a.order[0], colors[a.order[0]])} · 2nd ${chip(a.order[1], colors[a.order[1]])}</p>
  <table><tr><th>Seat</th><th>Start</th><th>Tile</th><th>Bets</th><th>Roll</th><th>Pair</th><th>EP</th></tr>
  ${a.rows.map((r, i) => `<tr><td>${names[i]}</td>${[r.open, r.tile, r.tickets, r.rolls, r.bonus, r.total].map((n) => `<td>${n}</td>`).join("")}</tr>`).join("")}</table><small>Leg totals stop at zero. Finish cards settle separately.</small>
- ${end ? `<h3>First · ${colors[a.order[0]]} / Last · ${colors[a.order[4]]}</h3>${a.reveals.map((b) => `<div class=reveal>${names[b.i]} · ${colors[b.c]} ${b.k ? "last" : "first"} · ${b.v > 0 ? "+" : ""}${b.v} EP</div>`).join("")}<h3>Final standings</h3>${sorted.map((q) => `<div>${q.name} · <b>${q.cash} EP</b></div>`).join("")}<p>${rematch()}<button onclick="location.href=location.pathname">Exit</button></p>` : '<button onclick="popup.close()">Back to table</button>'}
+ ${end ? `<h3>First · ${colors[a.order[0]]} / Last · ${colors[a.order[4]]}</h3>${a.reveals.map((b) => `<div class=reveal>${names[b.i]} · ${colors[b.c]} ${b.k ? "last" : "first"} · ${b.v > 0 ? "+" : ""}${b.v} EP</div>`).join("")}<p>${rematch()}<button onclick="location.href=location.pathname">Exit</button></p>` : '<button onclick="popup.close()">Back to table</button>'}
  ${state.receipts.length > j + 1 ? `<button onclick="receipt(${j + 1})">Previous leg</button>` : ""}${j ? `<button onclick="receipt(${j - 1})">Next leg</button>` : ""}`);
   if (speed)
     dlg.querySelectorAll(".reveal").forEach((el, i) =>

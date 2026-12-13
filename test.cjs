@@ -141,3 +141,30 @@ for (let count = 2; count <= 8; count++) {
   }
   assert.equal(race.first, race.turn);
 }
+
+const finale = start(["A", "B"], 0);
+finale.board = { 1: [0, 1, 2, 3, 4], 15: [5, 6] };
+finale.players[0].cash = 0;
+finale.bets = [
+  [
+    [0, 4],
+    [1, 4],
+  ],
+  [
+    [0, 2],
+    [1, 0],
+    [0, 0],
+  ],
+];
+settle(finale, true);
+assert.deepEqual(
+  finale.receipts[0].reveals.map(({ k, i, v }) => [k, i, v]),
+  [
+    [1, 0, -1],
+    [1, 1, 8],
+    [1, 0, 5],
+    [0, 0, 8],
+    [0, 1, 5],
+  ],
+);
+assert.equal(finale.players[0].cash, 13);
