@@ -92,7 +92,11 @@ function modal(html) {
   dlg.scrollTop = 0;
 }
 function home() {
-  if (!state && !names.length && !id) return landing();
+  if (!state && !names.length && !id) {
+    local = false;
+    notice("");
+    return landing();
+  }
   modal(
     "<h2>Leave the table?</h2><p>" +
       (local
@@ -109,7 +113,7 @@ document.body.classList.toggle("labels", localStorage.boardLabels === "yes");
 document.body.classList.toggle("original", localStorage.original === "yes");
 function options() {
   modal(
-    `<h2>Table settings</h2><p><label><input type=checkbox style="width:auto" ${document.body.classList.contains("labels") ? "checked" : ""} onchange="toggleLabels(this.checked)"> Show piece labels</label></p><p><label><input type=checkbox style="width:auto" ${localStorage.original === "yes" ? "checked" : ""} onchange="document.body.classList.toggle('original',this.checked);localStorage.original=this.checked?'yes':'no'"> Original scanned board</label></p><label>Motion <select onchange="localStorage.pace=speed=+this.value">${["Reduced", "Normal", "Fast"].map((v, i) => `<option value="${i}" ${speed === i ? "selected" : ""}>${v}</option>`).join("")}</select></label><p><label><input style="width:auto" type=checkbox ${sound ? "checked" : ""} onchange="sound=this.checked;localStorage.chime=sound?'yes':'no';chime()"> Sound cues</label></p><label><input style="width:auto" type=checkbox ${muted ? "checked" : ""} onchange="muted=this.checked;localStorage.quiet=muted?'yes':'no'"> Mute reactions and pings</label><p><label><input style="width:auto" type=checkbox ${privateMode ? "checked" : ""} onchange="privateMode=this.checked;localStorage.curtain=privateMode?'yes':'no'"> Hide hand between local turns</label></p><a href="art/camelupRules.pdf" target="_blank">Second edition rulebook ↗</a><p><small>Camel adapted from <a href="https://github.com/googlefonts/noto-emoji/tree/v2026-09-24-unicode18_0/2D" target="_blank">Google Noto Emoji (2026)</a> · <a href="art/Apache-2.0.txt" target="_blank">Apache 2.0</a></small></p>`,
+    `<div class=preferences><h2>Settings</h2><h3>Board</h3><p><label><input type=checkbox style="width:auto" ${document.body.classList.contains("labels") ? "checked" : ""} onchange="toggleLabels(this.checked)"> Show piece labels</label></p><p><label><input type=checkbox style="width:auto" ${localStorage.original === "yes" ? "checked" : ""} onchange="document.body.classList.toggle('original',this.checked);localStorage.original=this.checked?'yes':'no'"> Original scanned board</label></p><label>Motion <select onchange="localStorage.pace=speed=+this.value">${["Reduced", "Normal", "Fast"].map((v, i) => `<option value="${i}" ${speed === i ? "selected" : ""}>${v}</option>`).join("")}</select></label><h3>Sound</h3><p><label><input style="width:auto" type=checkbox ${sound ? "checked" : ""} onchange="sound=this.checked;localStorage.chime=sound?'yes':'no';chime()"> Sound cues</label></p><label><input style="width:auto" type=checkbox ${muted ? "checked" : ""} onchange="muted=this.checked;localStorage.quiet=muted?'yes':'no'"> Mute reactions and pings</label><h3>Table</h3><p><label><input style="width:auto" type=checkbox ${privateMode ? "checked" : ""} onchange="privateMode=this.checked;localStorage.curtain=privateMode?'yes':'no'"> Hide hand between local turns</label></p><a href="art/camelupRules.pdf" target="_blank">Second edition rulebook ↗</a><details><summary>Credits</summary><p><small>Camel adapted from <a href="https://github.com/googlefonts/noto-emoji/tree/v2026-09-24-unicode18_0/2D" target="_blank">Google Noto Emoji (2026)</a> · <a href="art/Apache-2.0.txt" target="_blank">Apache 2.0</a></small></p></details></div>`,
   );
 }
 function chime(freq = 640) {
@@ -128,7 +132,7 @@ function chime(freq = 640) {
 }
 function guide() {
   modal(
-    `<h2>Earn the most Egyptian pounds (E£)</h2><p>The camels belong to everyone. The camel on top leads a tie. Black and White run backwards and carry passengers but never place.</p><h3>Choose one action per turn</h3><p><b>Take a ticket</b> above the track. Earn its value for first place this leg, 1 for second or lose 1 otherwise.</p><p><b>Tap the pyramid.</b> Take an E£1 ticket and move a camel with its passengers. The fifth die settles this leg. Play as many legs as needed until any camel crosses the finish line in either direction.</p><p><b>Tap a free space.</b> A spectator earns you 1 whenever hit. Cheer pushes the group one more step on top. Boo moves it back one, underneath.</p><p><b>Play a finish card</b> below the track onto First or Last. Earlier correct bets pay 8, 5, 3, 2, then 1. Wrong bets cost 1.</p><p>At six or more players, tap the handshake in your hand to pair up for the leg to copy each other's best positive ticket. The first crossing in either direction ends the race.</p><a href="art/camelupRules.pdf" target="_blank">Read the full rules ↗</a>`,
+    `<h2>Earn the most Egyptian pounds (E£)</h2><p>The camels belong to everyone. The camel on top leads a tie. Black and White run backwards and carry passengers but never place.</p><h3>Choose one action per turn</h3><p><b>Take a ticket</b> above the track. Earn its value for first place this leg, 1 for second or lose 1 otherwise.</p><p><b>Tap the pyramid.</b> Take an E£1 ticket and move a camel with its passengers. The fifth die settles this leg. Play as many legs as needed until any camel crosses the finish line in either direction.</p><p><b>Tap a free space.</b> A spectator earns you 1 whenever hit. Cheer pushes the group one more step on top. Boo moves it back one, underneath.</p><p><b>Play a finish card.</b> Choose a card in your hand, then tap First or Last. Earlier correct bets pay 8, 5, 3, 2, then 1. Wrong bets cost 1.</p><p>At six or more players, tap the handshake in your hand to pair up for the leg to copy each other's best positive ticket. The first crossing in either direction ends the race.</p><a href="art/camelupRules.pdf" target="_blank">Read the full rules ↗</a>`,
   );
 }
 function savedRooms() {
@@ -166,19 +170,92 @@ function restore() {
   };
 }
 function landing() {
-  app.innerHTML = `<div class=hero><img class=cover src="art/cards/bettingBack.jpg" alt="Camel Up"><section><div class=kicker>Second edition · 2–8 players</div><h1>At the races</h1><p>Back a camel. Shake the pyramid. Watch the whole stack ride across the finish line.</p><div id=entry><button class=primary onclick="joinForm()">Host online</button><button class=secondary onclick="lobbyLocal()">Pass & play</button><button class=secondary onclick="practiceGame()">Learn by playing</button><button class=secondary onclick="testSetup()">Playtest</button><p>Joining friends? Open their invitation link.</p>${savedRooms()}</div></section></div>`;
+  app.innerHTML = `<div class=hero><img class=cover src="art/cards/bettingBack.jpg" alt=""><section>
+  <h1>Camel Up</h1><p class=edition>Second edition · 2–8 players</p>
+  <div id=entry>
+    <div class=playModes>
+      <button class=primary onclick="joinForm()">Host online <small>Host password required</small></button>
+      <button class=secondary onclick="lobbyLocal()">Play on this device <small>Pass &amp; play</small></button>
+      <button class=secondary onclick="testSetup(true)">Play against bots</button>
+    </div>
+    <button class=learn onclick="practiceGame()">Learn to play</button>
+    <p class=invitation>Joining a table? Open your invitation link.</p>${savedRooms()}
+  </div></section></div>`;
   if (room) joinForm();
+  warmBoard();
+}
+// Retain decoded critical images for subsequent hands and rematches.
+const artCache = new Map();
+function preloadArt(path) {
+  if (!artCache.has(path)) {
+    const img = new Image();
+    img.src = "art/" + path;
+    artCache.set(
+      path,
+      img
+        .decode()
+        .then(() => img)
+        .catch((error) => {
+          artCache.delete(path);
+          throw error;
+        }),
+    );
+  }
+  return artCache.get(path);
+}
+function boardArt() {
+  return [
+    document.body.classList.contains("original")
+      ? "camelboard.jpg"
+      : "restored.png",
+    "cards/bettingDeck.jpg",
+    "cards/cheerDeck.jpg",
+    "cards/booDeck.jpg",
+    "tokens/pyramidticket.jpg",
+    "tokens/1pound.jpg",
+    "tokens/firstplayer.png",
+  ];
+}
+function warmBoard() {
+  Promise.allSettled(
+    [...boardArt(), ...decks.map((d) => "cards/" + d + "Deck.jpg")].map(
+      preloadArt,
+    ),
+  );
+}
+async function prepareTable() {
+  window.scrollTo(0, 0);
+  const files = [
+    ...boardArt(),
+    ...names.map((_, i) => "cards/" + decks[character(i)] + "Deck.jpg"),
+  ];
+  if (names.length >= 6)
+    files.push("cards/partnerFront.jpg", "cards/partnerBack.jpg");
+  app.innerHTML =
+    "<div class=preparing role=status><h2>Preparing the board…</h2></div>";
+  while (true) {
+    try {
+      await Promise.all(files.map(preloadArt));
+      return;
+    } catch {
+      app.innerHTML =
+        "<div class=preparing role=alert><h2>Board artwork could not load</h2><p>Check your connection and try again.</p><button class=primary>Retry</button></div>";
+      await new Promise((done) => ($(".preparing button").onclick = done));
+      $(".preparing").textContent = "Preparing the board…";
+    }
+  }
 }
 let widget;
 function joinForm() {
   $("#entry").innerHTML =
-    `<label>Your name<input id=namebox maxlength=16 autocomplete=off></label>${room ? "" : "<label>Host password<input type=password id=pass autocomplete=off></label>"}<div id=challenge></div><button class=primary id=enter onclick="connect()">${room ? "Join table" : "Create table"}</button>${room ? "<button class=secondary onclick=restore()>Restore my seat</button>" : ""}`;
+    `<h2>${room ? "Join a table" : "Host online"}</h2><label>Your name<input id=namebox maxlength=16 autocomplete=off></label>${room ? "" : "<label>Host password<input type=password id=pass autocomplete=off></label>"}<div id=challenge></div><button class=primary id=enter onclick="connect()">${room ? "Join table" : "Create table"}</button>${room ? "<button class=secondary onclick=restore()>Restore my seat</button>" : '<button class=secondary onclick="landing()">Back</button>'}`;
+  const target = $("#challenge");
   const load = () => {
-    if ($("#challenge"))
+    if (target.isConnected)
       widget = turnstile.render("#challenge", {
         sitekey: SITEKEY,
         action: room ? "join" : "create",
-        size: innerWidth < 360 ? "compact" : "normal",
+        size: $("#challenge").clientWidth < 300 ? "compact" : "normal",
       });
   };
   if (window.turnstile) load();
@@ -195,7 +272,9 @@ function joinForm() {
 async function connect() {
   const challenge = window.turnstile?.getResponse(widget);
   if (!challenge) return notice("Complete verification first.");
-  $("#enter").disabled = true;
+  const submit = $("#enter");
+  submit.disabled = true;
+  $("#entry .secondary")?.setAttribute("disabled", "");
   try {
     const res = await fetch(SERVICE + "/seat", {
       method: "POST",
@@ -217,7 +296,8 @@ async function connect() {
     resume();
   } catch (e) {
     notice(e.message);
-    $("#enter").disabled = false;
+    submit.disabled = false;
+    $("#entry .secondary")?.removeAttribute("disabled");
     turnstile.reset(widget);
   }
 }
@@ -277,6 +357,7 @@ function sendSignal(n) {
   render();
 }
 function lobbyLocal() {
+  window.scrollTo(0, 0);
   local = true;
   names = [];
   picks = [];
@@ -316,15 +397,37 @@ function pickCharacter(i, c, solo) {
     lobby();
   } else act("character", c);
 }
+// Never offer a wall of empty portrait frames on a cold connection.
+async function characterDialog(content) {
+  modal('<p class="loadingPortraits" role="status">Loading characters…</p>');
+  const loading = dlg.querySelector(".loadingPortraits");
+  const results = await Promise.allSettled(
+    decks.map((d) => preloadArt("cards/" + d + "Deck.jpg")),
+  );
+  if (!loading.isConnected || !dlg.open) return;
+  if (results.some((r) => r.status === "rejected")) {
+    loading.textContent = "Some characters couldn’t load.";
+    const retry = document.createElement("button");
+    retry.textContent = "Retry";
+    retry.onclick = () => characterDialog(content);
+    dlg.append(retry);
+    return;
+  }
+  modal(content);
+  dlg
+    .querySelector('.choice[aria-pressed="true"]')
+    ?.focus({ preventScroll: true });
+}
 function pickFor(i) {
-  modal(
+  characterDialog(
     `<h2>Choose for ${names[i]}</h2>${pickerGrid(i)}<small>Reserved portraits are dimmed. Unclaimed portraits are assigned at the start.</small>`,
   );
 }
-function testSetup() {
-  modal(
-    `<h2>Playtest locally</h2><p>Your character</p>${pickerGrid(0, true)}<label>Seats <select id=count>${Array.from({ length: 7 }, (_, i) => `<option ${i === 2 ? "selected" : ""}>${i + 2}</option>`).join("")}</select></label><p>Play against computer opponents or take every turn yourself. No account, invitation or host password needed.</p><button class=primary onclick="beginTest(true)">Play against bots</button><button onclick="beginTest(false)">Control every seat</button>`,
-  );
+function testSetup(cpu) {
+  characterDialog(`<h2>${cpu ? "Play against bots" : "Control every seat"}</h2>
+    <p>Choose your character</p>${pickerGrid(0, true)}
+    <label class=seatCount>Players ${cpu ? "including you" : ""} <select id=count>${Array.from({ length: 7 }, (_, i) => `<option ${i === 2 ? "selected" : ""}>${i + 2}</option>`).join("")}</select></label>
+    <button class=primary onclick="beginTest(${cpu})">Start race</button>`);
 }
 function beginTest(cpu) {
   const n = Number($("#count").value);
@@ -366,6 +469,15 @@ function botMove() {
   }
   return ["roll"];
 }
+function openTableMenu() {
+  if (!state || busy || cover) return;
+  modal(`<h2>Table controls</h2><div class=tableActions>
+ <button onclick="positions()">Race order</button>
+ ${state.receipts?.length ? '<button onclick="state.over?celebrate(false):receipt(0)">Scores</button>' : ""}
+ ${!local ? `<button onclick="recovery()">Seat backup</button><button onclick="navigator.clipboard.writeText(location.href).then(()=>toast('Room link copied'))">Copy invitation</button>` : ""}
+ ${local || me === 0 ? `<button onclick="manage('restart')">Restart race</button><button onclick="manage('end')">End game</button>` : ""}
+ <button onclick="popup.close();home()">Leave table</button></div>`);
+}
 function manage(action) {
   const restart = action === "restart";
   modal(
@@ -373,7 +485,7 @@ function manage(action) {
   );
 }
 function practiceGame() {
-  modal(
+  characterDialog(
     `<h2>Choose your character</h2>${pickerGrid(0, true)}<button class=primary onclick="startPractice()">Start practice</button>`,
   );
 }
@@ -397,11 +509,12 @@ function lobby() {
   app.innerHTML = `<section class="lobby paper"><h2>${local ? "Pass & play" : "Race lobby"} · ${names.length}/8</h2>
  ${local && names.length < 8 ? '<form class=row onsubmit="event.preventDefault();names.push(safe(extra.value));picks.push(null);lobby()"><input id=extra aria-label="Player name" placeholder="Player name" maxlength=16 required><button>Add</button></form>' : ""}
  ${!local && host ? '<label>Private invitation<input id=invite readonly onclick="this.select()"></label><button onclick="navigator.clipboard.writeText(invite.value).then(()=>toast(\'Link copied\')).catch(()=>invite.select())">Copy link</button>' : ""}
- <p>${!local && host && names.some((_, i) => !online.includes(i)) ? "Wait for offline guests or free their seats before starting." : host ? "Choose your character. Turn order and starting player are drawn at random." : "Waiting for the host to start."}</p>
+ <p>${!local && host && names.some((_, i) => !online.includes(i)) ? "Wait for offline guests or free their seats before starting." : local && names.length < 2 ? (names.length ? "Add one more player to start." : "Add two players to start.") : host ? "Choose your characters. Turn order is random." : "Waiting for the host to start."}</p>
  ${names.map((n, i) => `<div class="seat">${portrait(i)}<span class=grow>${n}${!local && me === i ? " · You" : ""}${!local && !online.includes(i) ? " · Offline" : ""}</span>${local || i === me ? `<button onclick="pickFor(${i})">${picks[i] == null ? "Choose character" : "Change"}</button>` : ""}</div>`).join("")}
  ${!local && host ? names.map((n, i) => (i && !online.includes(i) ? `<button onclick="act('vacate',${i})">Free offline seat · ${n}</button>` : "")).join("") : ""}
  ${local && names.length ? '<button onclick="names.pop();picks.pop();lobby()">Remove last</button>' : ""}
- ${host && names.length >= 2 && (local || names.every((_, i) => online.includes(i))) ? `<button class=primary onclick="act('start')">Start race</button>` : ""}</section>`;
+ ${host && names.length >= 2 && (local || names.every((_, i) => online.includes(i))) ? `<button class=primary onclick="act('start')">Start race</button>` : ""}
+ ${local && !names.length ? '<button onclick="testSetup(false)">Control every seat</button>' : ""}</section>`;
   if ($("#invite")) $("#invite").value = location.href;
   $("#extra")?.focus();
 }
@@ -461,7 +574,7 @@ async function pump() {
     }
     if (data.picks) picks = data.picks;
     ({ names, state, me, revision, online } = data);
-    if (old && changed && (!state || !state.last)) dlg.close();
+    if (changed && (!state || !state.last) && (old || state)) dlg.close();
     if (changed) {
       if (!state?.last || state.leg !== old?.leg) tileSides.length = 0;
       mode = "";
@@ -469,10 +582,13 @@ async function pump() {
       inspect = false;
     }
     if (!state) {
-      if (dlg.open && dlg.querySelector(".picker")) dlg.close();
+      warmBoard();
+      if (dlg.open && dlg.querySelector(".picker,.loadingPortraits"))
+        dlg.close();
       lobby();
       return;
     }
+    if (!old || (changed && !state.last)) await prepareTable();
     const scored =
       changed &&
       old &&
@@ -904,7 +1020,8 @@ const pyramid = `<svg viewBox="0 0 146 116" aria-hidden="true">
 const can = () => state && !state.over && state.turn === me && !cover;
 function choose(m = "", c = -1) {
   if (busy || pending) return;
-  mode = m;
+  inspect = m === "inspect";
+  mode = inspect ? "" : m;
   selected = c;
   render();
   if (m === "space") $(".popupTile .primary")?.focus({ preventScroll: true });
@@ -924,7 +1041,7 @@ function finish(k) {
     .filter(([i]) => i === me)
     .map(([, c]) => colors[c]);
   modal(
-    `<h2>Overall ${k ? "loser" : "winner"}</h2><p>Select a card in your hand first, then tap this pile to commit it. Once played, that card is spent.</p><p>Correct cards pay E£8, E£5, E£3, E£2, then E£1 in order. Wrong guesses cost E£1.</p>${local ? "" : `Your picks · ${mine.join(", ") || "None yet"}`}`,
+    `<h2>Overall ${k ? "loser" : "winner"}</h2><p>Choose a finish card in your hand, then tap First or Last. Once played, that card is spent.</p><p>Correct cards pay E£8, E£5, E£3, E£2, then E£1 in order. Wrong guesses cost E£1.</p>${local ? "" : `Your picks · ${mine.join(", ") || "None yet"}`}`,
   );
 }
 // The sheet contains three distinct faces per color. Both E£2 tickets
@@ -1262,7 +1379,7 @@ function seat(p, i) {
     i === state.first
       ? '<img class="starter" src="art/tokens/firstplayer.png" alt="First player this leg" title="First player this leg">'
       : "";
-  return `<button id=seat${i} class="seat ${state.turn === i && !state.over ? "active" : ""} ${eligible ? "target" : ""}" onclick="seatAction(event,${i})"><span class=identity>${portrait(i)}${marker}</span><span class=grow>#${i + 1} ${p.name}${i === me && !local ? " · You" : ""}<small>${!local && !online.includes(i) ? "Offline · " : ""}${p.partner !== null ? "↔ #" + (p.partner + 1) : ""}</small><span class=stubs>${partnership(i)}${p.tickets.map(heldTicket).join("")}</span></span><span class=money><img alt="E£" src="art/tokens/1pound.jpg"><b>${p.cash}</b></span></button>`;
+  return `<button id=seat${i} class="seat ${state.turn === i && !state.over ? "active" : ""} ${eligible ? "target" : ""}" onclick="seatAction(event,${i})"><span class=identity>${portrait(i)}${marker}</span><span class=grow>${p.name}${i === me && !local ? " · You" : ""}<small>${!local && !online.includes(i) ? "Offline · " : ""}${p.partner !== null ? "↔ " + names[p.partner] : ""}</small><span class=stubs>${eligible || p.partner !== null ? partnership(i) : ""}${p.tickets.map(heldTicket).join("")}</span></span><span class=money><img alt="E£" src="art/tokens/1pound.jpg"><b>${p.cash}</b></span></button>`;
 }
 function player(i) {
   const p = state.players[i];
@@ -1289,17 +1406,31 @@ function render() {
         : mode === "tile"
           ? "Choose a lit space"
           : mode === "card"
-            ? colors[selected] + " → First ↖ or Last ↗?"
+            ? "Where will " + colors[selected] + " finish?"
             : mode === "pair"
               ? "Choose a partner"
               : mode === "ping"
                 ? "Point to a space"
                 : can()
                   ? "Your turn"
-                  : "Thinking…";
+                  : !local
+                    ? "Playing"
+                    : "Thinking…";
+  const remaining = Math.max(0, s.dice.length - 1);
+  const tip =
+    mode || inspect || s.over
+      ? ""
+      : practice
+        ? lesson()
+        : can() && !s.last
+          ? "Roll the pyramid or take a ticket."
+          : "";
   document.title = (can() ? "Your turn · " : "") + "Camel Up";
   app.innerHTML = `<div class="layout ${names.length >= 6 ? "crowded" : ""}"><section class=surface>
- <div class="bar ${can() ? "ready" : ""}" aria-live=polite><b>${s.over ? "Finish" : names[s.turn]}</b><span>${prompt}</span>${mode || inspect ? '<button class=secondary onclick="inspect=false;choose()">Cancel</button>' : `<span>Leg ${s.leg} · ${6 - s.dice.length}/5</span>`}</div>
+ <div class="bar ${can() ? "ready" : ""}" aria-live=polite>
+ <b>${s.over ? "Finish" : names[s.turn]}</b><span>${prompt}</span>
+ ${mode || inspect ? '<button class=secondary onclick="inspect=false;choose()">Cancel</button>' : `<span class=legCount>Leg ${s.leg}${s.over ? "" : " · " + remaining + " roll" + (remaining === 1 ? "" : "s") + " left"}</span>`}
+ </div>
  <div class=track>${pile(0)}${racers.map(ticket).join("")}${pile(1)}<span class=arrow style="left:35%;top:52%">⚑ →</span>${
    s.over
      ? Object.entries(s.board)
@@ -1317,13 +1448,14 @@ function render() {
  <button class=order onclick="positions()" aria-label="Race order ${r.map((c) => colors[c]).join(", ")}">⚑ ${r.map((c) => chip(c)).join("")}</button>
  ${mode === "space" ? tileChoices() : ""}</div>
  <div class=hand>${racers.map(card).join("")}${handPartner()}${handTile(p)}</div>
- <div class="caption ${practice || mode ? "guide" : ""}">${practice ? lesson() : mode === "card" ? "Tap the upper left pile for first or the upper right pile for last." : logText(s.log[0]) || "Take a ticket above, roll the pyramid, tap a space or play a card below."}</div>
+ <div class=handTools><button onclick="choose('inspect')">Inspect</button><span class=ownCash>${local && !bots && !practice ? "" : "You · "}E£${p.cash}</span></div>
+ ${tip ? `<div class="caption guide">${tip}</div>` : ""}
  ${cover ? `<div class=private><h2>Pass to ${names[me]}</h2><button class=primary onclick="cover=false;render()">Show my hand</button></div>` : ""}
  </section><aside class=rack><div class=row><b class=grow>${s.over ? "Final scores" : "At the table"}</b><button onclick="positions()">Race order</button></div>
  ${(s.order ?? s.players.map((_, i) => i)).map((i) => seat(s.players[i], i)).join("")}
- <div class=toolbar>${local || me === 0 ? `<button onclick="manage('restart')">Restart</button><button onclick="manage('end')">End game</button>` : ""}<button onclick="choose();inspect=true;render()">Inspect</button>${s.receipts?.length ? '<button onclick="state.over?celebrate():receipt(0)">Scores</button>' : ""}${s.over ? rematch() : ""}${!local ? `<button onclick="choose('ping')">Ping</button><button onclick="recovery()">Seat backup</button><button onclick="navigator.clipboard.writeText(location.href).then(()=>toast('Room link copied'))">Link</button>` : ""}</div>
+ ${s.receipts?.length || s.over || !local ? `<div class=toolbar>${s.receipts?.length ? '<button onclick="state.over?celebrate(false):receipt(0)">Scores</button>' : ""}${s.over ? rematch() : ""}${!local ? `<button onclick="choose('ping')">Ping</button>` : ""}</div>` : ""}
  ${!local && !muted ? `<div class=toolbar>${emojis.map((v, i) => `<button onclick="sendSignal(${i})">${v}</button>`).join("")}</div>` : ""}
- <div class=history aria-label="Race history">${s.log.map((l) => `<div>${logText(l)}</div>`).join("") || "The top camel leads a tie."}</div></aside></div>`;
+ <div class=history aria-label="Race history">${s.log.map((l) => `<div>${logText(l)}</div>`).join("")}</div></aside></div>`;
   markOverlaps();
   if (focus) document.getElementById(focus)?.focus({ preventScroll: true });
 }
@@ -1333,11 +1465,11 @@ function lesson() {
   if (state.turn === 1) return "Nora will roll. Watch who rides along.";
   const p = state.players[0];
   return !p.tickets.length
-    ? "Try a ticket above the board. The number pays if that camel leads this leg."
+    ? "Take a colored ticket. The number pays if that camel leads this leg."
     : !p.tile
       ? "Tap a vacant track space, then choose Cheer or Boo."
       : !state.bets.flat().some(([i]) => !i)
-        ? "Choose a finish card below. Then choose First or Last above."
+        ? "Choose a finish card, then First or Last."
         : "Roll the pyramid. Five dice end the leg. Tap Inspect for help.";
 }
 function positions() {
@@ -1396,7 +1528,7 @@ async function payLeg(a) {
   }
   const banner = document.createElement("div");
   banner.className = "boardBanner legBanner";
-  banner.innerHTML = `<strong>Leg ${a.leg} is over</strong><span>1st · ${colors[a.order[0]]}</span><span>2nd · ${colors[a.order[1]]}</span><div role="status">Counting the tickets…</div><button>Skip</button>`;
+  banner.innerHTML = `<strong>Leg ${a.leg} is over</strong><span>1st · ${colors[a.order[0]]}</span><span>2nd · ${colors[a.order[1]]}</span><div role="status">Counting the tickets…</div><button>Skip count</button>`;
   track.append(banner);
   const status = banner.querySelector("div");
   const shade = document.createElement("div");
@@ -1546,6 +1678,19 @@ async function payLeg(a) {
         const total = payments.reduce((sum, [, v]) => sum - v, 0);
         if (total) {
           status.textContent = "Losing bets · E£" + total + " back to the bank";
+          const rack = $(".rack").getBoundingClientRect();
+          const hidden = payments.filter(([i, v]) => {
+            const box = seats[i].getBoundingClientRect();
+            return (
+              v &&
+              (box.top < Math.max(0, rack.top) ||
+                box.bottom > Math.min(innerHeight, rack.bottom))
+            );
+          });
+          if (hidden.length)
+            status.textContent = hidden
+              .map(([i, v]) => names[i] + " " + money(v))
+              .join(" · ");
           if (speed) chime(290);
         }
         await Promise.all(payments.map(([i, v]) => transfer(i, v)));
@@ -1663,7 +1808,7 @@ function finishCamel(c, first) {
   art.setAttribute("transform", first ? "translate(128 0) scale(-1 1)" : "");
   return `<div class=finishCamel><svg viewBox="0 0 128 128" aria-hidden="true">${art.outerHTML}</svg><span>${first ? "First" : "Last"} · ${colors[c]}</span></div>`;
 }
-function celebrate() {
+function celebrate(replay = true) {
   const race = state.receipts[0].order;
   const order = state.players
     .map((p, i) => ({ ...p, i }))
@@ -1694,7 +1839,7 @@ function celebrate() {
  <div class=podium><h3>Final standings</h3>${rows || "Everyone tied for first place."}</div>
  <footer><button onclick="receipt(0)">Score breakdown</button>${rematch()}</footer></section>`);
   const scene = dlg.querySelector(".ceremony");
-  if (document.hidden) return;
+  if (!replay || document.hidden) return;
   if (speed) {
     const hero = scene.querySelector(".laurels");
     hero
@@ -1755,35 +1900,42 @@ function celebrate() {
 }
 function receipt(j) {
   const a = state.receipts[j],
-    end = state.over && !j,
-    sorted = state.players.slice().sort((p, q) => q.cash - p.cash);
-  modal(`<h2>${
-    end
-      ? "Winner · " +
-        sorted
-          .filter((q) => q.cash === sorted[0].cash)
-          .map((q) => q.name)
-          .join(" & ")
-      : "Leg " + a.leg + " settled"
-  }</h2>
- ${end ? `<h3>Final standings</h3>${sorted.map((q) => `<div>${q.name} · <b>E£${q.cash}</b></div>`).join("")}` : ""}
- ${end && state.last?.flight ? `<p>${colors[state.last.flight.group[0]]} crossed the finish line${state.last.flight.to < 1 ? " in reverse" : ""}.</p>` : !state.over && !j ? `<p>Leg ${state.leg} is next. The race continues until a camel crosses the line.</p>` : ""}
- <p>1st ${chip(a.order[0], colors[a.order[0]])} · 2nd ${chip(a.order[1], colors[a.order[1]])}</p>
- <table><tr><th>Seat</th><th>Start</th><th>Tile</th><th>Bets</th><th>Roll</th><th>Pair</th><th>E£</th></tr>
- ${a.rows.map((r, i) => `<tr><td>${names[i]}</td>${[r.open, r.tile, r.tickets, r.rolls, r.bonus, r.total].map((n) => `<td>${n}</td>`).join("")}</tr>`).join("")}</table><small>Leg totals stop at zero. Finish cards settle separately.</small>
- ${end ? `<h3>First · ${colors[a.order[0]]} / Last · ${colors[a.order[4]]}</h3>${a.reveals.map((b) => `<div class=reveal>${names[b.i]} · ${colors[b.c]} ${b.k ? "last" : "first"} · ${b.v > 0 ? "+" : "−"}E£${Math.abs(b.v)}</div>`).join("")}<p>${rematch()}<button onclick="location.href=location.pathname">Exit</button></p>` : '<button onclick="popup.close()">Back to table</button>'}
- ${state.receipts.length > j + 1 ? `<button onclick="receipt(${j + 1})">Previous leg</button>` : ""}${j ? `<button onclick="receipt(${j - 1})">Next leg</button>` : ""}`);
-  if (speed)
-    dlg.querySelectorAll(".reveal").forEach((el, i) =>
-      el.animate(
-        [{ opacity: 0, transform: "translateX(-12px)" }, { opacity: 1 }],
-        {
-          duration: 230 / speed,
-          delay: Math.min(i * 110, 1500) / speed,
-          fill: "backwards",
-        },
-      ),
-    );
+    end = state.over && j === 0;
+  const sorted = state.players
+    .map((p, i) => ({ ...p, i }))
+    .sort((p, q) => q.cash - p.cash);
+  const winner = sorted
+    .filter((p) => p.cash === sorted[0].cash)
+    .map((p) => p.name)
+    .join(" & ");
+  const signed = (n) =>
+    n === 0 ? "—" : (n > 0 ? "+" : "−") + "E£" + Math.abs(n);
+  const leg = `<div class=scoreScroll><table><thead><tr><th>Seat</th><th>Start</th><th>Tile</th><th>Bets</th><th>Roll</th><th>Pair</th><th>Total</th></tr></thead><tbody>
+ ${a.rows.map((r, i) => `<tr><td>${names[i]}</td>${[r.open, r.tile, r.tickets, r.rolls, r.bonus, r.total].map((n) => `<td>${n}</td>`).join("")}</tr>`).join("")}</tbody></table></div>
+ <small>All amounts in E£. Leg totals stop at zero.</small>`;
+  let running = a.rows.map((r) => r.total);
+  const cards = a.reveals
+    .map(({ i, c, k, v }) => {
+      const before = running[i];
+      running[i] = Math.max(0, before + v);
+      return `<p>${names[i]} · ${colors[c]} ${k ? "last" : "first"} · ${before === running[i] ? "E£0" : signed(running[i] - before)}</p>`;
+    })
+    .join("");
+  modal(`<section class=ledger>
+ ${
+   end
+     ? `<header><h2>${winner}</h2><b>E£${sorted[0].cash} · ${sorted[1].cash === sorted[0].cash ? "Shared victory" : "Race champion"}</b></header>
+ <h3>Final standings</h3>
+ <table><thead><tr><th>Player</th><th>After leg ${a.leg}</th><th>Final bets</th><th>Final</th></tr></thead>
+ <tbody>${sorted.map((p) => `<tr><td>${p.name}</td><td>E£${a.rows[p.i].total}</td><td>${signed(p.cash - a.rows[p.i].total)}</td><td><b>E£${p.cash}</b></td></tr>`).join("")}</tbody></table>
+ <p>First · ${colors[a.order[0]]} &nbsp; Last · ${colors[a.order[4]]}</p>
+ ${state.last?.flight ? `<p>${colors[state.last.flight.group[0]]} crossed the finish line${state.last.flight.to < 1 ? " in reverse" : ""}.</p>` : ""}
+ <details><summary>Final bets (${a.reveals.length})</summary>${cards || "No final bets."}</details>
+ <details><summary>Leg ${a.leg} tickets</summary>${leg}</details>`
+     : `<h2>Leg ${a.leg}</h2><p>1st · ${colors[a.order[0]]} &nbsp; 2nd · ${colors[a.order[1]]}</p>${leg}`
+ }
+ <footer>${state.receipts.length > j + 1 ? `<button onclick="receipt(${j + 1})">Previous leg</button>` : ""}${j ? `<button onclick="receipt(${j - 1})">Next leg</button>` : ""}
+ ${end ? `<button onclick="celebrate(false)">Podium</button>${rematch()}<button onclick="location.href=location.pathname">Exit</button>` : '<button onclick="popup.close()">Back to table</button>'}</footer></section>`);
 }
 function rect(el) {
   const r = el.getBoundingClientRect();
@@ -1991,9 +2143,22 @@ async function animateMove(m, next) {
       $("#space" + m.c),
     );
   else if (m.type === "pair") {
-    const a = seatEl.querySelector(".handshake"),
-      b = $("#seat" + m.c + " .handshake");
-    if (a && b) await Promise.all([fly(a, b, true), fly(b, a, true)]);
+    // The roster hides available partner cards between turns. Animate from
+    // each participant's own seat even for observers without a visible card.
+    const partner = $("#seat" + m.c);
+    const cards = [seatEl, partner].map((seat, j) => {
+      const i = j ? m.c : m.i;
+      const existing = seat.querySelector(".handshake");
+      if (existing) return existing;
+      seat
+        .querySelector(".stubs")
+        .insertAdjacentHTML("afterbegin", partnership(i));
+      return seat.querySelector(".handshake");
+    });
+    await Promise.all([
+      fly(cards[0], cards[1], true),
+      fly(cards[1], cards[0], true),
+    ]);
   }
 }
 // Render a fresh, full-size cell of the original sheet, never a scaled screenshot.
@@ -2062,6 +2227,18 @@ function showPreview(el) {
   const b = el.getBoundingClientRect(),
     w = zoom.offsetWidth,
     h = zoom.offsetHeight;
+  // Dock board previews beside the track whenever a side column can fit them.
+  const table = $(".track").getBoundingClientRect();
+  const gutter = Math.max(table.left, innerWidth - table.right);
+  if (el.closest(".track") && gutter >= 235) {
+    zoom.style.width = Math.min(availableWidth, gutter - 24) + "px";
+    zoom.style.left =
+      (table.left >= gutter
+        ? table.left - zoom.offsetWidth - 12
+        : table.right + 12) + "px";
+    zoom.style.top = Math.max(6, (innerHeight - zoom.offsetHeight) / 2) + "px";
+    return;
+  }
   const right = innerWidth - b.right,
     left = b.left;
   let x = right >= left ? b.right + 16 : left - w - 16;

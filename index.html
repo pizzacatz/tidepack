@@ -4,10 +4,22 @@
     name="viewport"
     content="width=device-width,initial-scale=1"
   /><title>Camel Up · Second Edition</title>
-  <link rel="stylesheet" href="table.css?v=23" />
+  <link rel="preload" as="image" href="art/cards/bettingDeck.jpg" />
+  <link rel="stylesheet" href="table.css?v=24" />
   <nav id="rail" aria-label="Table menu">
     <button class="brand" onclick="home()" aria-label="Camel Up home">
-      <img src="art/tokens/firstplayer.png" alt="" /><span>Camel Up</span>
+      <svg viewBox="0 0 24 24">
+        <path d="M2 11 12 3 22 11M5 9V21H10V14H14V21H19V9" /></svg
+      ><span>Home</span>
+    </button>
+    <button
+      id="tableMenu"
+      onclick="openTableMenu()"
+      aria-label="Table controls"
+      title="Table controls"
+    >
+      <svg viewBox="0 0 24 24"><path d="M3 6H21M3 12H21M3 18H21" /></svg
+      ><span>Table</span>
     </button>
     <button onclick="guide()" aria-label="How to play">
       <svg viewBox="0 0 24 24">
@@ -29,5 +41,5 @@
   <div id="toast" role="status"></div>
   <script src="config.js"></script>
   <script src="game.js?v=20"></script>
-  <script src="table.js?v=23"></script>
+  <script src="table.js?v=24"></script>
 </html>

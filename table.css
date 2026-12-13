@@ -144,7 +144,9 @@ dialog .close {
   float: right;
 }
 .hero {
-  margin: 6vh auto 0;
+  margin: 0 auto;
+  min-height: 100dvh;
+  padding: 4vh 0;
   width: min(92%, 940px);
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -156,15 +158,9 @@ dialog .close {
   justify-self: center;
   box-shadow: 0 24px 50px #0006;
   border-radius: 18px;
-  transform: rotate(-5deg);
+  aspect-ratio: 342/524;
+  object-fit: cover;
   border: 5px solid #f3c371;
-}
-.kicker {
-  font-size: 12px;
-  letter-spacing: 2px;
-  color: #ffd37b;
-  font-weight: bold;
-  text-transform: uppercase;
 }
 .hero button {
   margin: 5px 3px;
@@ -471,13 +467,15 @@ label {
   overflow: auto;
 }
 .seat {
-  background: #ffffff0d;
-  border-radius: 9px;
+  background: transparent;
+  border-bottom: 1px solid #ffffff21;
+  border-radius: 0;
   text-align: left;
   padding: 6px;
   width: 100%;
 }
 .seat.active {
+  border-radius: 7px;
   background: #73552d;
   box-shadow: inset 3px 0 #ffca64;
 }
@@ -633,15 +631,15 @@ th:first-child {
   }
   .hero {
     display: block;
-    margin: 20px auto;
+    margin: auto;
     text-align: center;
   }
   .hero p {
     margin: 12px auto;
   }
   .cover {
-    width: 105px;
-    margin: 8px auto 18px;
+    width: clamp(86px, 15dvh, 150px);
+    margin: 0 auto 10px;
   }
   .brand {
     font-size: 20px;
@@ -1134,8 +1132,12 @@ body:not(.labels) .caption.guide {
   .hand .tileButton {
     align-self: center;
   }
-  .caption {
+  .handTools {
+    grid-column: 1;
     grid-row: 3;
+  }
+  .caption {
+    grid-row: 4;
     align-self: start;
     font-size: 16px;
     text-align: left;
@@ -1211,22 +1213,6 @@ body:not(.labels) .caption.guide {
   .track .order {
     top: 6%;
     left: 50%;
-  }
-  .track .finish.target::after {
-    content: "First";
-    position: absolute;
-    top: 108%;
-    background: #0c3431;
-    color: white;
-    padding: 2px;
-    font-size: 12px;
-    left: 0;
-  }
-  .track #pile1.target::after {
-    content: "Last";
-  }
-  body:not(.labels) .track .finish.target::after {
-    display: none;
   }
 }
 .track .shown,
@@ -1383,7 +1369,7 @@ body {
   .layout {
     margin: 6px auto;
     min-width: 0;
-    width: min(calc(100vw - var(--rail) - 14px), 620px, calc(86dvh - 140px));
+    width: min(calc(100vw - var(--rail) - 14px), 650px);
   }
 }
 @media (max-width: 540px) {
@@ -1903,9 +1889,6 @@ dialog.showdown {
     height: min(72dvh, 42vw);
   }
 }
-.showdown button {
-  color: #432635;
-}
 .layout.opening :is(.paintedStack, .tall, .caption, .order, .toolbar, .mini) {
   visibility: hidden;
 }
@@ -2246,12 +2229,15 @@ dialog.showdown {
   position: absolute;
   top: calc(100% + 8px);
   right: 8px;
+}
+.showdown button,
+.legBanner button {
   pointer-events: auto;
-  background: #102733;
-  color: #ffe1ac;
-  border: 1px solid #efbb66;
+  color: #48250e;
+  background: #ffda88;
   font-size: 14px;
-  padding: 6px 14px;
+  min-height: 34px;
+  padding: 6px 12px;
 }
 .paying .layout:has(.private) :is(.private, .hand, .bar) {
   visibility: hidden;
@@ -2316,5 +2302,480 @@ dialog.showdown {
   }
   .finishCamel {
     font-size: clamp(10px, 3.2vw, 14px);
+  }
+}
+
+/* Entry and table navigation */
+body:not(:has(.layout)) #tableMenu,
+body:has(.hero) #rail .brand {
+  display: none;
+}
+#rail .brand {
+  font: inherit;
+  font-weight: 650;
+  font-size: 12px;
+  letter-spacing: normal;
+  margin: 0;
+}
+#rail button:hover {
+  color: #ffdb87;
+}
+.hero h1 {
+  color: #ffe2a3;
+  font-size: clamp(42px, 5.2vw, 80px);
+}
+.hero .edition {
+  color: #c0d9cb;
+  margin: 6px auto 24px;
+}
+.hero section {
+  max-width: 420px;
+  margin: auto;
+  width: 100%;
+}
+.playModes,
+.tableActions {
+  display: grid;
+  gap: 10px;
+}
+.playModes button,
+.tableActions button {
+  margin: 0;
+  text-align: left;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  min-height: 54px;
+  padding: 14px 18px;
+}
+.playModes button small {
+  font-weight: 500;
+}
+.hero .learn {
+  color: #ffdc8c;
+  padding: 12px 0;
+  margin: 8px 0;
+}
+.hero .invitation {
+  font-size: 14px;
+  color: #c0d9cb;
+  margin-top: 8px;
+}
+.hero label,
+.hero input {
+  text-align: left;
+}
+.hero:has(#challenge) .edition {
+  margin-bottom: 10px;
+}
+#challenge {
+  margin: 12px auto;
+  overflow: auto;
+}
+.preparing {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  min-height: 100dvh;
+  text-align: center;
+}
+.preferences h3 {
+  padding-top: 10px;
+  border-top: 1px solid #bb8f5270;
+  color: #235148;
+}
+.preferences label,
+.seatCount {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 34px;
+}
+.preferences input {
+  accent-color: #146358;
+  width: 18px !important;
+  height: 18px;
+}
+.preferences p {
+  margin: 2px 0;
+}
+.preferences details,
+.preferences > a {
+  display: block;
+  margin-top: 14px;
+}
+select {
+  font: inherit;
+  background: #fffaf1;
+  color: #432915;
+  padding: 6px 10px;
+  border: 1px solid #c69757;
+  border-radius: 6px;
+}
+.seatCount {
+  justify-content: space-between;
+  margin: 1em 0;
+}
+summary {
+  cursor: pointer;
+}
+.tableActions button {
+  min-height: 44px;
+  padding: 10px 14px;
+  background: transparent;
+  border-bottom: 1px solid #b78f5366;
+  border-radius: 0;
+}
+.tableActions button:hover {
+  background: #ebd5b0;
+}
+.tableActions {
+  gap: 1px;
+}
+@media (max-width: 540px) {
+  .hero {
+    display: grid;
+    gap: 6px;
+    grid-template-columns: 1fr;
+    align-content: center;
+  }
+  .hero .edition {
+    margin-bottom: 18px;
+  }
+  .playModes button {
+    min-height: 48px;
+    padding: 11px;
+    font-size: 14px;
+  }
+  .hero:has(#challenge) .cover {
+    display: none;
+  }
+}
+
+/* Keep the decision beside the relevant piece. */
+.track .finish.target::after {
+  content: "First";
+  position: absolute;
+  inset: 104% auto auto 50%;
+  translate: -50% 0;
+  background: #083136;
+  color: #fff3c8;
+  padding: 0.22em 0.6em;
+  font: bold clamp(12px, 2.2cqw, 21px) system-ui;
+  border-radius: 5px;
+  box-shadow: 0 2px 5px #210e0699;
+  display: block;
+}
+.track #pile1.target::after {
+  content: "Last";
+}
+.track .finish.target span {
+  display: none;
+}
+.handTools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin: 6px 0;
+}
+.handTools button,
+.rack .row button {
+  color: #ffdd98;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  min-height: 36px;
+}
+.ownCash {
+  font-weight: bold;
+  color: #ffe3a8;
+  font-variant-numeric: tabular-nums;
+}
+.bar {
+  overflow-wrap: anywhere;
+}
+.bar .legCount {
+  color: #e0dbbc;
+  font-size: 0.9em;
+}
+.rack .row {
+  border-bottom: 1px solid #efdcad50;
+}
+.rack .row b {
+  font: 700 20px Georgia;
+  color: #ffde9a;
+}
+.rack .seat .stubs:empty,
+.history:empty {
+  display: none;
+}
+.rack .seat:not(.active):hover {
+  background: #ffffff0b;
+}
+.rack .seat .money {
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+}
+.rack .seat .money b {
+  font-variant-numeric: tabular-nums;
+}
+.layout.opening .handTools,
+.layout.opening .ownCash,
+.paying .ownCash {
+  visibility: hidden;
+}
+.layout.opening .handTools {
+  pointer-events: none;
+}
+.hand .flipTile {
+  position: relative;
+}
+.hand .flipTile::after {
+  position: absolute;
+  content: "";
+  inset: -4px -5px;
+}
+@media (max-width: 1049px), (max-height: 609px) {
+  .rack .row b {
+    font-size: 16px;
+  }
+  .bar {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .bar b {
+    max-width: 45%;
+  }
+  .handTools {
+    margin: 5px 0 0;
+    font-size: 14px;
+  }
+  .handTools button {
+    padding: 5px;
+  }
+  .caption.guide {
+    padding: 3px 0 6px;
+  }
+  .hand {
+    height: clamp(75px, 18vw, 105px);
+    padding: 6px 0;
+  }
+  .hand .flipTile {
+    min-height: 25px;
+    font-size: 12px;
+  }
+  .hand .tileControls {
+    gap: 6px;
+  }
+  .flipTile::after {
+    inset: -3px -6px;
+  }
+  .rack .seat .money img {
+    display: block;
+  }
+}
+
+/* A short, wide screen needs independent columns for the hand and roster. */
+@media (min-width: 630px) and (max-height: 609px) and (orientation: landscape),
+  (min-width: 881px) and (max-width: 1049px) and (orientation: landscape) {
+  body {
+    --rail: 42px;
+  }
+  #rail {
+    gap: 4px;
+    padding: 4px 1px;
+    overflow: auto;
+  }
+  .layout,
+  .crowded.layout {
+    --board: min(calc((100dvh - 20px) * 0.85666), calc(100vw - 380px), 52vw);
+    display: grid;
+    width: calc(100vw - var(--rail) - 18px);
+    max-width: 1080px;
+    grid-template-columns: minmax(0, 1fr) var(--board) minmax(0, 1.1fr);
+    gap: 10px;
+    align-items: start;
+    margin: 7px auto;
+  }
+  .layout .surface {
+    display: contents;
+  }
+  .layout .bar,
+  .layout .hand,
+  .layout .handTools,
+  .layout .caption {
+    grid-column: 1;
+  }
+  .layout .bar {
+    grid-row: 1;
+    align-self: start;
+    align-items: baseline;
+    padding: 6px;
+    font-size: 13px;
+  }
+  .layout {
+    grid-template-rows: auto auto auto 1fr;
+  }
+  .layout .track {
+    grid-column: 2;
+    width: 100%;
+    margin: 2px 0;
+    grid-row: 1/5;
+    align-self: start;
+  }
+  .layout .hand {
+    grid-row: 2;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 7px;
+    height: auto;
+    padding: 0 4px;
+    margin: 0;
+  }
+  .layout .hand :is(.card, .partnerPlay, .tileControls) {
+    height: auto;
+    width: 100%;
+    max-width: min(15dvh, 86px);
+    rotate: 0deg;
+    justify-self: center;
+  }
+  .layout .hand .tileControls {
+    grid-column: auto;
+    gap: 6px;
+  }
+  .layout .hand .tileControls .tileButton {
+    width: min(100%, 11dvh);
+    margin: 0;
+  }
+  .layout.crowded .hand .tileControls {
+    grid-column: 2;
+  }
+  .layout .handTools {
+    grid-row: 3;
+    margin: 0;
+    font-size: 13px;
+  }
+  .layout .caption {
+    grid-row: 4;
+    align-self: start;
+  }
+  .layout .private {
+    position: fixed;
+  }
+  .layout .rack {
+    grid-column: 3;
+    grid-row: 1/5;
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100dvh - 14px);
+    margin: 0;
+    gap: 4px;
+    padding: 6px;
+    min-width: 0;
+  }
+  .layout .rack > * {
+    flex-shrink: 0;
+  }
+  .layout .rack .row {
+    font-size: 12px;
+    flex-wrap: wrap;
+    gap: 2px;
+  }
+  .layout .rack .row b {
+    font-size: 15px;
+  }
+  .layout .rack .row button {
+    font-size: 12px;
+    padding: 3px;
+  }
+  .layout .rack .seat {
+    min-width: 0;
+    font-size: 13px;
+    gap: 5px;
+    padding: 4px;
+  }
+  .layout .rack .portrait {
+    width: 28px;
+  }
+  .layout .rack .history {
+    max-height: none;
+  }
+  .layout .popupTile {
+    padding: 6px;
+    top: 50%;
+    font-size: 13px;
+  }
+  .layout .popupTile .tile {
+    width: min(72%, 20vh);
+  }
+  .layout .popupTile button {
+    padding: 5px;
+  }
+}
+@media (min-width: 630px) and (max-height: 440px) and (orientation: landscape) {
+  .layout .hand {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .layout.crowded .hand .tileControls {
+    grid-column: auto;
+  }
+  .layout .bar b {
+    max-width: 100%;
+  }
+  .hero {
+    display: grid;
+    grid-template-columns: 1fr 2fr;
+    align-content: center;
+  }
+  .hero .cover {
+    width: min(32vw, 43vh);
+  }
+  .hero .edition,
+  .hero .learn,
+  .hero .invitation {
+    margin: 3px auto;
+  }
+  .hero .playModes button {
+    min-height: 40px;
+    padding: 8px 12px;
+  }
+}
+.ledger header {
+  background: #113e40;
+  color: #ffe19a;
+  padding: 16px;
+  margin: -20px -20px 14px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.ledger header h2 {
+  margin-bottom: 4px;
+}
+.ledger table {
+  font-variant-numeric: tabular-nums;
+}
+.ledger details {
+  padding: 10px 0;
+  border-top: 1px solid #b88d544d;
+}
+.ledger summary {
+  font-weight: bold;
+}
+.ledger footer {
+  margin-top: 14px;
+}
+.scoreScroll {
+  overflow: auto;
+}
+@media (max-width: 500px) {
+  .ledger td,
+  .ledger th {
+    font-size: 12px;
+  }
+  .ledger table td:not(:first-child) {
+    white-space: nowrap;
   }
 }

@@ -7,7 +7,7 @@ Choose Host online and enter the family password. Share only the invitation URL.
 
 ## Playing at the table
 
-Choose Learn by playing to try a guided race against a practice player who rolls each turn. On your turn, take a ticket above the track, tap the pyramid, select an empty space and choose a side, or play a card from your hand onto First or Last. Hover over any card, ticket or tile to see the original artwork enlarged. On touch screens, press and hold to preview, then release to dismiss. At six or more seats, use the handshake in your hand and select an available player to pair up. Player panels are arranged in turn order from left to right across two columns. Use Cancel or Escape before committing a selection.
+Choose Learn to play to try a guided race against a practice player who rolls each turn. On your turn, take a ticket above the track, tap the pyramid, select an empty space and choose a side, or play a card from your hand onto First or Last. Hover over any card, ticket or tile to see the original artwork enlarged. On touch screens, press and hold to preview, then release to dismiss. At six or more seats, use the handshake in your hand and select an available player to pair up. Player panels are arranged in turn order from left to right across two columns. Use Cancel or Escape before committing a selection.
 
 Each new race shows the seven opening rolls. Skip setup jumps straight to the starting grid on your screen. Cheer and boo tiles show the direction of the extra hop. After the final bets, the champions share the spotlight and Score breakdown opens the detailed results.
 
@@ -15,9 +15,9 @@ Tap a stack to read its order. When stacks overlap, hover to separate them or ta
 
 ## Table options and playtesting
 
-Select Playtest for 2–8 seats on one device. Play against bots keeps your hand private while simulated players choose legal moves. Control every seat hands you each successive turn, including private choices. Bots use simple heuristics. Settings can enable piece labels, select the original scan, and reduce motion for faster tests. The board uses a generated patch of sand to cover the MR lettering. The default board uses an AI restoration of the supplied scan, which changes some illustrated details.
+Choose Play on this device for pass and play or Control every seat. Both support 2–8 seats. Play against bots keeps your hand private while simulated players choose legal moves. Control every seat hands you each successive turn, including private choices. Bots use simple heuristics. Settings can enable piece labels, select the original scan, and reduce motion for faster tests. The board uses a generated patch of sand to cover the MR lettering. The default board uses an AI restoration of the supplied scan, which changes some illustrated details.
 
-The host can restart with the same seats or end an unfinished game to return everyone to the lobby. Neither operation awards a winner. A normal race has no leg limit. Five dice settle one leg. A camel crossing in either direction immediately triggers the final settlement.
+Open Table on the left for race controls, online invitations and seat backup. The host can restart with the same seats or end an unfinished game to return everyone to the lobby. Neither operation awards a winner. A normal race has no leg limit. Five dice settle one leg. A camel crossing in either direction immediately triggers the final settlement.
 
 The camel artwork uses [Google Noto Emoji 2D U+1F42A](https://github.com/googlefonts/noto-emoji/blob/v2026-09-24-unicode18_0/2D/svg/emoji_u1f42a.svg) from the September 2026 release under [Apache 2.0](art/Apache-2.0.txt). The table recolors, outlines and mirrors the original paths. See [Google attribution](art/Noto-LICENSE.txt).
 
@@ -37,6 +37,6 @@ One SQLite Durable Object coordinates 50 rooms for strict global limits. Rooms e
 
 Each turn choose a leg ticket, roll, place or move a spectator tile, or spend a finish card. With six or more players you can form a partnership. Scoring automatically copies the best positive partner ticket. Stack order at setup is randomized. See the in-game rulebook for details.
 
-Run locally with python3 -m http.server and test with node test.cjs.
+Run locally with `python3 -m http.server`. Test the rules with `node test.cjs` and the room server with `node server.test.mjs`. For optional browser tests, install Playwright and Chromium with `npm install --no-save --package-lock=false playwright` and `npx playwright install chromium`. Run `node ui.test.cjs` to check the table across four viewport sizes. It also tests retrying a failed artwork load.
 
 Original code GPL-3.0. PeerJS 1.5.5 under its bundled license. Artwork and rules from [Workshop mod 2871818405](https://steamcommunity.com/sharedfiles/filedetails/?id=2871818405) are excluded from the code license. Game by Steffen Bogen, illustrations by Chris Quilliams, © 2018 Plan B Games Europe GmbH. All third-party rights reserved.
