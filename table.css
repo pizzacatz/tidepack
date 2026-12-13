@@ -411,11 +411,10 @@ label {
   border-radius: 22%;
   width: 5cqw;
   height: 5cqw;
-  font: bold 3cqw Georgia;
-  border: 1px solid #441d15;
-  box-shadow:
-    0 2px 0 #472219,
-    inset 0 2px 3px #fff7;
+  padding: 0;
+  border: none;
+  box-shadow: none;
+  grid-template: 100% / 100%;
 }
 .spent {
   opacity: 0.42;
@@ -1051,8 +1050,7 @@ th:first-child {
 .track .shown {
   position: absolute;
   translate: -50% -50%;
-  font: 5.3cqw/1 system-ui;
-  rotate: 10deg;
+
 }
 .track .order {
   left: 50%;
@@ -1247,4 +1245,40 @@ body:not(.labels) .caption.guide {
   body:not(.labels) .track .finish.target::after {
     display: none;
   }
+}
+.track .shown,
+.track .rolling {
+  font:
+    900 3.65cqw/1 system-ui,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  text-align: center;
+}
+.track .rolling,
+.dieShadow {
+  position: absolute;
+  translate: -50% -50%;
+  left: 57.4%;
+  top: 79.6%;
+  width: 8cqw;
+  height: 8cqw;
+  z-index: 14;
+  font-size: 5.84cqw;
+  pointer-events: none;
+}
+.die > span {
+  grid-area: 1 / 1;
+  place-self: center;
+  text-box: trim-both cap alphabetic;
+}
+.rolling span {
+  opacity: 0;
+}
+.dieShadow {
+  z-index: 13;
+  border-radius: 50%;
+  height: 2.4cqw;
+  background: #451d0b;
+  filter: blur(0.5cqw);
 }

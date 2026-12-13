@@ -527,7 +527,7 @@ function camel(c, j, n, x) {
 	c6.24-0.97-0.52-8.76,3.18-9.96c2.43-0.79,2.55,2.37,3.48,3.66c1.5,2.06,2.72,2.73,2.72,2.73s-1.14-6.36-4.79-10.98
 	C95.49,15.65,92.16,13.27,86.66,13.36z"/></g><text x="${c < 5 ? 46 : 82}" y="78" text-anchor="middle" fill="white" stroke="#301b19" stroke-width="7" paint-order="stroke" font-size="39" font-weight="bold">${letters[c]}</text></svg>`;
 }
-const pyramid = `<svg viewBox="0 0 146 116" aria-hidden="true"><defs><linearGradient id="sand"><stop stop-color="#ffdf78"/><stop offset="1" stop-color="#d88a2d"/></linearGradient></defs><path fill="#582c18" d="M73 1L145 89L73 114L1 89Z"/><path fill="url(#sand)" d="M73 6V108L6 87Z"/><path fill="#aa5624" d="M73 6V108L140 87Z"/><path fill="none" stroke="#733411" stroke-width="2" d="M54 29L73 34L92 29M42 44L73 51L104 44M30 59L73 69L116 59M18 73L73 89L128 73M57 47L46 63M48 82L38 97M87 48L93 64M111 60L122 75"/><path fill="#fff2b1" d="M73 6V33L54 29Z"/></svg>`;
+const pyramid = `<svg viewBox="0 0 146 116" aria-hidden="true"><defs><linearGradient id="sand"><stop stop-color="#ffdf78"/><stop offset="1" stop-color="#d88a2d"/></linearGradient></defs><path fill="#582c18" d="M73 1L145 89L73 114L1 89Z"/><path fill="url(#sand)" d="M73 6V108L6 87Z"/><path fill="#aa5624" d="M73 6V108L140 87Z"/><path fill="none" stroke="#733411" stroke-width="2" d="M54 29L73 34L92 29M42 44L73 51L104 44M30 59L73 69L116 59M18 73L73 89L128 73M57 47L46 63M48 82L38 97M87 48L93 64M111 60L122 75"/><path fill="#fff2b1" d="M73 6V33L54 29Z"/><path fill="#421f12" d="M79 101V78L100 72V94Z"/><path class="door" fill="#e8a33d" stroke="#6d3618" stroke-width="2" d="M79 101V78L100 72V94Z"/><path fill="#fac556" stroke="#743714" stroke-width="2" d="M76 76L103 68V74L76 82Z"/></svg>`;
 const can = () => state && !state.over && state.turn === me && !cover;
 function choose(m = "", c = -1) {
   if (busy || pending) return;
@@ -554,9 +554,16 @@ function finish(k) {
     `<h2>Overall ${k ? "loser" : "winner"}</h2><p>Select a card in your hand first, then tap this pile to commit it. Once played, that card is spent.</p><p>Correct cards pay 8, 5, 3, 2, then 1 EP in order. Wrong guesses cost 1 EP.</p>${local ? "" : `Your picks · ${mine.join(", ") || "None yet"}`}`,
   );
 }
+// The sheet contains three distinct faces per color. Both 2 EP tickets
+// deliberately share an image. Its color order differs from the race order.
+function ticketFace(color, value) {
+  const first = { Blue: 0, Green: 3, Purple: 6, Red: 9, Yellow: 12 };
+  const offset = { 5: 0, 3: 1, 2: 2 };
+  return value === undefined ? null : first[color] + offset[value];
+}
 function ticket(c) {
-  let a = state.stock[c],
-    idx = c * 4 + 4 - a.length;
+  const a = state.stock[c],
+    idx = ticketFace(colors[c], a[0]) ?? 0;
   return `<button class="ticket ${a.length ? (can() && !mode ? "playable" : "") : "empty"}" id=ticket${c} style="left:${[12.8, 23.1, 33.5, 44, 54.8][c]}%;top:${[41.7, 38.3, 35.1, 31.9, 28.9][c]}%;background-position:${(idx % 5) * 25}% ${Math.floor(idx / 5) * 50}%" onclick="take(${c})" aria-label="${colors[c]} ticket, ${a[0] ?? "sold out"}, ${a.length} left" title="${a.length} left · First +${a[0] || 0}, second +1, otherwise −1"><strong>${a[0] || "–"}</strong><i class=stock aria-hidden=true>${"•".repeat(a.length)}</i><span>${colors[c]}</span></button>`;
 }
 function take(c) {
@@ -684,7 +691,7 @@ function render() {
  }${xy.map((_, j) => space(j + 1)).join("")}
  <button id=pyramid class="pyramid ${can() && !mode ? "playable" : ""}" aria-label="Roll pyramid for a 1 EP ticket" onclick="roll()">${pyramid}<span class=mini>${can() && !mode ? "Roll · +1" : "Pyramid"}</span></button>
  <button class=rolls aria-label="Pyramid tickets" onclick="roll()" title="Roll the pyramid · ${Math.max(0, state.dice.length - 1)} tickets left"></button>
- ${(s.rolled || []).map(({ color, face, n }, j) => `<span class="die shown" aria-label="${colors[face]} rolled ${n}" style="left:${[74, 74, 73.5, 70.8, 65][j]}%;top:${[56.1, 62.5, 67.6, 73.2, 76.5][j]}%;${color === 5 ? "background:#968d86;color:" + paint[face] : tint(color)}">${["", "⚀", "⚁", "⚂"][n]}</span>`).join("")}
+ ${(s.rolled || []).map(parkedDie).join("")}
  <button class=order onclick="positions()" aria-label="Race order ${r.map((c) => colors[c]).join(", ")}">⚑ ${r.map((c) => chip(c)).join("")}</button>
  ${mode === "space" ? `<div class=popupTile><b>Space ${selected} · Earn 1 EP when hit</b><br><button class=primary onclick="act('tile',selected,1)">Cheer +1<br><small>On top</small></button><button class=secondary onclick="act('tile',selected,-1)">Boo −1<br><small>Underneath</small></button><button onclick="choose()">Cancel</button></div>` : ""}</div>
  <div class=hand>${racers.map(card).join("")}<button class="tileButton ${p.tile ? "muted" : ""}" onclick="if(can()&&!inspect)choose('tile');else guide()" aria-label="Place spectator tile">${tile(me, 0)}</button>${names.length >= 6 && p.partner === null && can() ? `<button class=secondary aria-label="Choose partner" onclick="choose('pair')">🤝</button>` : ""}</div>
@@ -807,37 +814,125 @@ async function fly(el, to, hide = false, steps = []) {
     copy.remove();
   }
 }
+const dieSpots = [
+  [74, 56.1],
+  [74, 62.5],
+  [73.5, 67.6],
+  [70.8, 73.2],
+  [65, 76.5],
+];
+function dieStyle(face) {
+  return face >= 5 ? "background:#908881;color:" + paint[face] : tint(face);
+}
+function parkedDie({ face, n }, j) {
+  const [x, y] = dieSpots[j];
+  return `<span class="die shown" aria-label="${colors[face]} rolled ${n}" style="left:${x}%;top:${y}%;${dieStyle(face)}"><span>${n}</span></span>`;
+}
+async function dispense(f) {
+  const board = $(".track"),
+    pyr = $("#pyramid"),
+    door = pyr.querySelector(".door");
+  const face = f.group[0],
+    rate = speed;
+  const [tx, ty] = dieSpots[6 - state.dice.length];
+  const die = document.createElement("span"),
+    shadow = document.createElement("span");
+  die.className = "die rolling";
+  die.style.cssText = dieStyle(face);
+  die.setAttribute("aria-hidden", "true");
+  shadow.className = "dieShadow";
+  // Offset, board position, rotation and scale for the two bounces.
+  const motions = [
+    [0, 47, 74, 0, 0.25],
+    [0.22, 50, 72.9, 100, 0.84],
+    [0.47, 53.4, 79.6, 195, 1],
+    [0.65, 55.3, 77.6, 264, 1],
+    [0.79, 56.5, 79.6, 322, 1],
+    [0.9, 57, 79.1, 349, 1],
+    [1, 57.4, 79.6, 360, 1],
+  ];
+  chime(220);
+  await pyr.animate(
+    [0, -0.65, 0.16, -0.45, 0].map((d) => ({
+      transform: "translateY(" + d + "cqw)",
+    })),
+    { duration: 210 / rate },
+  ).finished;
+  door.animate(
+    [
+      { transform: "translateY(0)" },
+      { offset: 0.23, transform: "translateY(-18px)" },
+      { offset: 0.72, transform: "translateY(-18px)" },
+      { transform: "translateY(0)" },
+    ],
+    { duration: 440 / rate },
+  );
+  board.append(shadow, die);
+  try {
+    // Cosmetic faces only. Always finish on the authoritative roll.
+    for (let i = 0; i < 4; i++) {
+      const glyph = document.createElement("span");
+      glyph.textContent = ((f.n + i - 1) % 3) + 1;
+      die.append(glyph);
+      glyph.animate([{ opacity: 1 }, { opacity: 1 }], {
+        delay: (i * 92) / rate,
+        duration: 92 / rate,
+        fill: i === 3 ? "forwards" : "none",
+      });
+    }
+    shadow.animate(
+      motions.map(([offset, x, y]) => ({
+        offset,
+        left: x + "%",
+        top: 80.2 + offset * 2.8 + "%",
+        opacity: y < 78 ? 0.12 : 0.45,
+      })),
+      { duration: 565 / rate, fill: "forwards" },
+    );
+    await die.animate(
+      motions.map(([offset, x, y, r, s]) => ({
+        offset,
+        left: x + "%",
+        top: y + "%",
+        transform: "rotate(" + r + "deg) scale(" + s + ")",
+      })),
+      { duration: 565 / rate },
+    ).finished;
+    chime(390);
+    const landing = {
+      left: tx + "%",
+      top: ty + "%",
+      transform: "scale(.625)",
+    };
+    shadow.animate([{ opacity: 0.45 }, { opacity: 0 }], {
+      delay: 300 / rate,
+      duration: 160 / rate,
+      fill: "forwards",
+    });
+    await die.animate(
+      [
+        { left: "57.4%", top: "79.6%", transform: "rotate(0deg) scale(1)" },
+        landing,
+      ],
+      {
+        delay: 320 / rate,
+        duration: 240 / rate,
+        easing: "ease-in-out",
+        fill: "forwards",
+      },
+    ).finished;
+    return die;
+  } finally {
+    shadow.remove();
+  }
+}
+
 async function animateMove(m) {
   if (!speed || document.hidden || dlg.open) return;
   let seatEl = $("#seat" + m.i);
   if (m.type === "roll" && m.flight) {
-    const f = m.flight,
-      k = f.group[0],
-      pyr = $("#pyramid");
-    chime(245);
-    pyr.animate(
-      [
-        { transform: "translateY(0)" },
-        { transform: "translateY(-7px)" },
-        { transform: "translateY(2px)" },
-        { transform: "translateY(0)" },
-      ],
-      { duration: 260 / speed },
-    );
-    const dieEl = document.createElement("div");
-    dieEl.className = "die marker";
-    dieEl.style.cssText =
-      tint(k) + ";left:43%;top:71%;width:10cqw;height:10cqw;font-size:6cqw";
-    dieEl.textContent = f.n;
-    $(".track").append(dieEl);
-    await dieEl.animate(
-      [
-        { transform: "scale(.25) rotate(-220deg)" },
-        { transform: "scale(1.3)" },
-        { transform: "scale(1)" },
-      ],
-      { duration: 350 / speed },
-    ).finished;
+    const f = m.flight;
+    const dieEl = await dispense(f);
     const dest = f.to > 16 || f.to < 1 ? $(".arrow") : $("#space" + f.to);
     let [u, v] = rect($("#space" + f.from)),
       steps = [];

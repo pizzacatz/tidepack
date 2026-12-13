@@ -70,3 +70,35 @@ for (const k of [0, 5]) {
   assert(k === 5 ? race.last.flight.to < 1 : race.last.flight.to > 16);
   assert(!play(race, 1, "roll"));
 }
+
+// Row-major order from the 5 by 3 ticket sheet.
+const faces = ["Blue", "Green", "Purple", "Red", "Yellow"].flatMap((color) =>
+  [5, 3, 2].map((value) => [color, value]),
+);
+const client = require("fs").readFileSync("table.js", "utf8");
+const ticketFace = Function(
+  client.slice(
+    client.indexOf("function ticketFace("),
+    client.indexOf("function ticket(c)"),
+  ) + ";return ticketFace",
+)();
+for (const [c, color] of [
+  "Blue",
+  "Green",
+  "Red",
+  "Yellow",
+  "Purple",
+].entries()) {
+  const table = start(["A", "B"], 0);
+  for (const value of [5, 3, 2, 2]) {
+    assert.deepEqual(faces[ticketFace(color, table.stock[c][0])], [
+      color,
+      value,
+    ]);
+    const i = table.turn;
+    assert(play(table, i, "ticket", c));
+    assert.deepEqual(table.players[i].tickets.at(-1), [c, value]);
+  }
+  assert.equal(ticketFace(color, table.stock[c][0]), null);
+  assert(!play(table, table.turn, "ticket", c));
+}
