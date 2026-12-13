@@ -1009,19 +1009,20 @@ th:first-child {
   min-width: 0;
 }
 .track .spot .animal {
-  width: 95%;
+  left: 50%;
+  translate: -50% 0;
   max-height: none;
-  filter: drop-shadow(0 2px 1px #2d170c88);
+  filter: drop-shadow(0 1px 0 var(--outline))
+    drop-shadow(0 -1px 0 var(--outline)) drop-shadow(1px 0 0 var(--outline))
+    drop-shadow(-1px 0 0 var(--outline));
 }
 .track .pyramid {
   top: 71.6%;
   width: 23%;
   left: 43.5%;
-  rotate: -16deg;
+  rotate: 0deg;
 }
-.track .pyramid:hover {
-  rotate: -12deg;
-}
+
 .track .rolls {
   position: absolute;
   width: 8%;
