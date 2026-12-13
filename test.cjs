@@ -180,3 +180,66 @@ for (let trial = 0; trial < 100; trial++) {
   assert.equal(new Set(initial.opening.map(([c]) => c)).size, 7);
   assert.equal(initial.dice.length, 6);
 }
+
+const payouts = start(["A", "B", "C", "D", "E", "F"], 2);
+payouts.board = { 1: [4, 3, 2, 1, 0], 15: [5, 6] };
+payouts.players[0].tickets = [
+  [0, 2],
+  [1, 5],
+  [3, 3],
+];
+payouts.players[1].tickets = [
+  [0, 5],
+  [1, 3],
+];
+payouts.players[2].tickets = [
+  [0, 2],
+  [1, 2],
+  [1, 2],
+  [3, 5],
+];
+payouts.players[3].tickets = [
+  [0, 3],
+  [3, 2],
+  [3, 2],
+];
+payouts.players[4].tickets = [
+  [5, 1],
+  [2, 5],
+  [4, 5],
+];
+payouts.players[4].cash = 0;
+payouts.players[5].partner = 1;
+payouts.players[1].partner = 5;
+settle(payouts, false);
+const paid = payouts.receipts[0];
+assert.deepEqual(
+  paid.stages.map((s) => s.kind),
+  [0, 1, "rolls", "bonus", 2, 3, 4],
+);
+assert.deepEqual(paid.stages[0].payments, [
+  [1, 5],
+  [3, 3],
+  [2, 2],
+  [0, 2],
+]);
+assert.deepEqual(paid.stages[1].payments, [
+  [2, 2],
+  [0, 1],
+  [1, 1],
+]);
+assert.deepEqual(paid.stages[5].payments, [
+  [2, -1],
+  [3, -2],
+  [0, -1],
+]);
+const money = paid.rows.map((r) => r.open + r.tile);
+for (const stage of paid.stages)
+  for (const [i, v] of stage.payments) {
+    money[i] += v;
+    assert(money[i] >= 0);
+  }
+assert.deepEqual(
+  money,
+  paid.rows.map((r) => r.total),
+);

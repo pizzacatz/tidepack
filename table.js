@@ -490,8 +490,8 @@ async function pump() {
     )
       cover = true;
     const finishing = scored && state.over && state.receipts?.length;
+    if (scored) dlg.close();
     if (finishing) {
-      dlg.close();
       document.body.classList.add("settlingRace");
     }
     render();
@@ -1322,123 +1322,181 @@ function rematch() {
   const votes = state.votes || [];
   return `<button class=primary ${votes.includes(me) ? "disabled" : ""} onclick="popup.close();act('rematch')">${local ? "Race again" : "Rematch " + votes.length + "/" + names.length}</button>`;
 }
-// Tile awards already moved during play. Transfer only the leg settlement,
-// using the capped total so a player never pays coins they do not have.
 async function payLeg(a) {
-  const rate = speed;
-  const order = state.order ?? names.map((_, i) => i);
-  const bank = $(".track .rolls");
+  const track = $(".track"),
+    bank = track.querySelector(".rolls");
+  const rate = speed || 1;
+  const balances = a.rows.map((r) => r.open + r.tile);
+  const seats = a.rows.map((_, i) => $("#seat" + i));
+  const counters = seats.map((s) => s.querySelector(".money b"));
+  counters.forEach((b, i) => (b.textContent = balances[i]));
+  // A room started on a previous Worker may only have net amounts.
+  const stages = a.stages ?? [
+    {
+      kind: "total",
+      payments: a.rows
+        .map((r, i) => [i, r.total - balances[i]])
+        .filter(([, v]) => v),
+    },
+  ];
   const banner = document.createElement("div");
   banner.className = "boardBanner legBanner";
-  banner.setAttribute("role", "status");
-  banner.innerHTML = `<strong>Leg ${a.leg} is over</strong><span>1st · ${colors[a.order[0]]}</span><span>2nd · ${colors[a.order[1]]}</span>`;
-  $(".track").append(banner);
-  if (rate)
-    banner.animate(
-      [
-        { opacity: 0, transform: "translateY(-20%)" },
-        { opacity: 1, transform: "none" },
-      ],
-      { duration: 210 / rate },
-    );
-  const minimum = new Promise((done) =>
-    setTimeout(done, rate === 2 ? 1100 : 1600),
-  );
-  const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms / rate));
-  try {
-    const jobs = order.map(async (i, idx) => {
-      const row = a.rows[i],
-        before = row.open + row.tile,
-        delta = row.total - before;
-      const pile = $("#seat" + i + " .money");
-      const balance = pile.querySelector("b");
-      balance.textContent = rate ? before : row.total;
-      if (!delta) return;
-      const tag = document.createElement("span");
-      tag.className = "delta" + (delta < 0 ? " loss" : "");
-      tag.textContent = (delta > 0 ? "+E£" : "−E£") + Math.abs(delta);
-      if (!rate) {
-        pile.prepend(tag);
-        setTimeout(() => tag.remove(), 1500);
+  banner.innerHTML = `<strong>Leg ${a.leg} is over</strong><span>1st · ${colors[a.order[0]]}</span><span>2nd · ${colors[a.order[1]]}</span><div role="status">Counting the tickets…</div><button>Skip</button>`;
+  track.append(banner);
+  const status = banner.querySelector("div");
+  const shade = document.createElement("div");
+  shade.className = "payoutShade";
+  document.body.append(shade);
+  document.body.classList.add("paying");
+  let skipped = false,
+    resolveSkip;
+  const stopped = new Promise((resolve) => (resolveSkip = resolve));
+  const skip = () => {
+    skipped = true;
+    resolveSkip();
+  };
+  const onHide = () => {
+    if (document.hidden) skip();
+  };
+  document.addEventListener("visibilitychange", onHide);
+  banner.querySelector("button").onclick = skip;
+  const wait = (ms) =>
+    Promise.race([stopped, new Promise((done) => setTimeout(done, ms / rate))]);
+  const money = (v) => (v > 0 ? "+" : v < 0 ? "−" : "") + "E£" + Math.abs(v);
+  async function transfer(i, delta, title) {
+    const seat = seats[i],
+      pile = seat.querySelector(".money");
+    seat.classList.add("collecting");
+    const tag = document.createElement("span");
+    tag.className = "delta" + (delta < 0 ? " loss" : "");
+    tag.textContent = money(delta);
+    pile.prepend(tag);
+    status.textContent =
+      title +
+      " · " +
+      names[i] +
+      " " +
+      (delta ? money(delta) : "has no coins left");
+    try {
+      if (!speed || !delta) {
+        balances[i] += delta;
+        counters[i].textContent = balances[i];
+        await wait(1050);
         return;
       }
-      try {
-        await wait(idx * 60);
-        pile.prepend(tag);
-        tag.animate(
-          [
-            { opacity: 0, transform: "translateY(8px)" },
-            { opacity: 1, transform: "translateY(-3px)" },
-            { opacity: 1, transform: "none" },
-          ],
-          { duration: 360 / rate },
-        );
-        const source = rect(bank),
-          target = rect(pile.querySelector("img"));
-        const [[x, y], [dx, dy]] =
-          delta > 0 ? [source, target] : [target, source];
-        const amount = Math.abs(delta),
-          fives = Math.floor(amount / 5);
-        const coins = [...Array(fives).fill(5), ...Array(amount % 5).fill(1)];
-        let cash = before;
-        await Promise.all(
-          coins.map(async (v, j) => {
-            await wait(j * 85);
-            const coin = document.createElement("img");
-            coin.src = "art/tokens/" + v + "pound.jpg";
-            coin.alt = "";
-            coin.className = "bankCoin";
-            coin.style.left = x - 13.5 + "px";
-            coin.style.top = y - 13.5 + "px";
-            document.body.append(coin);
+      const amount = Math.abs(delta);
+      const coins = [
+        ...Array(Math.floor(amount / 5)).fill(5),
+        ...Array(amount % 5).fill(1),
+      ];
+      const endpoints = [rect(bank), rect(pile.querySelector("img"))];
+      const [[x, y], [dx, dy]] = delta > 0 ? endpoints : endpoints.reverse();
+      await Promise.all(
+        coins.map(async (v, j) => {
+          await wait(130 + j * 155);
+          if (skipped) return;
+          const coin = document.createElement("img");
+          coin.src = "art/tokens/" + v + "pound.jpg";
+          coin.alt = "";
+          coin.className = "bankCoin";
+          coin.style.left = x - 13.5 + "px";
+          coin.style.top = y - 13.5 + "px";
+          document.body.append(coin);
+          try {
             const frames = Array.from({ length: 18 }, (_, k) => {
               const t = k / 17;
               return {
                 transform: `translate(${(dx - x) * t}px,${(dy - y) * t - Math.sin(Math.PI * t) * 42}px) rotate(${t * 360}deg)`,
               };
             });
-            try {
-              await coin.animate(frames, {
-                duration: 470 / rate,
+            await Promise.race([
+              stopped,
+              coin.animate(frames, {
+                duration: 670 / rate,
                 easing: "ease-in-out",
-              }).finished;
-            } finally {
-              coin.remove();
-            }
-            cash += Math.sign(delta) * v;
-            balance.textContent = cash;
-            balance.animate(
-              [{ transform: "scale(1.3)" }, { transform: "none" }],
-              { duration: 210 / rate },
+              }).finished,
+            ]);
+            if (skipped) return;
+            balances[i] += Math.sign(delta) * v;
+            counters[i].textContent = balances[i];
+            counters[i].animate(
+              [{ transform: "scale(1.4)" }, { transform: "none" }],
+              { duration: 260 / rate },
             );
-            if (j === 0) chime(delta > 0 ? 780 : 290);
-          }),
-        );
-        await wait(390);
-        await tag.animate(
-          [{ opacity: 1 }, { opacity: 0, transform: "translateY(-7px)" }],
-          { duration: 300 / rate },
-        ).finished;
-      } finally {
-        tag.remove();
-        balance.textContent = row.total;
+            if (!j) chime(delta > 0 ? 780 : 290);
+          } finally {
+            coin.remove();
+          }
+        }),
+      );
+      if (!skipped) await wait(460);
+    } finally {
+      tag.remove();
+      seat.classList.remove("collecting");
+    }
+  }
+  let spotlight;
+  try {
+    await wait(1250);
+    for (const { kind, payments } of stages) {
+      if (skipped) break;
+      const rank = a.order.indexOf(kind);
+      const title =
+        rank < 0
+          ? {
+              rolls: "Pyramid tickets",
+              bonus: "Partnerships",
+              total: "Leg total",
+            }[kind]
+          : ["1st", "2nd", "3rd", "4th", "5th"][rank] + " · " + colors[kind];
+      status.textContent = title + (payments.length ? "" : " · No bets");
+      if (rank >= 0) {
+        const original = $("#camel" + kind);
+        const bounds = original.getBoundingClientRect(),
+          area = track.getBoundingClientRect();
+        spotlight = original.cloneNode(true);
+        spotlight.removeAttribute("id");
+        spotlight.classList.add("scoringCamel");
+        Object.assign(spotlight.style, {
+          left: bounds.left - area.left + "px",
+          top: bounds.top - area.top + "px",
+          bottom: "auto",
+          width: bounds.width + "px",
+          height: bounds.height + "px",
+        });
+        track.append(spotlight);
+        if (speed)
+          spotlight.animate(
+            [
+              { opacity: 1 },
+              { opacity: 0.28, transform: "scale(1.12)" },
+              { opacity: 1 },
+            ],
+            { duration: 520 / rate, iterations: 2 },
+          );
       }
-    });
-    await Promise.all([...jobs, minimum]);
-    if (rate)
-      await banner.animate([{ opacity: 1 }, { opacity: 0 }], {
-        duration: 200 / rate,
-      }).finished;
+      await wait(rank < 0 ? 580 : 1140);
+      for (const [i, delta] of payments) {
+        if (skipped) break;
+        await transfer(i, delta, title);
+      }
+      spotlight?.remove();
+    }
+    if (!skipped) {
+      status.textContent = state.over
+        ? "Final bets"
+        : "Leg " + state.leg + " · " + names[state.turn] + " starts";
+      await wait(900);
+    }
   } finally {
+    document.removeEventListener("visibilitychange", onHide);
+    spotlight?.remove();
     banner.remove();
-    state.players.forEach((p, i) => {
-      const pile = $("#seat" + i + " .money");
-      if (rate) pile.querySelector(".delta")?.remove();
-      pile.querySelector("b").textContent = a.rows[i].total;
-    });
+    shade.remove();
+    document.body.classList.remove("paying");
+    counters.forEach((b, i) => (b.textContent = a.rows[i].total));
   }
 }
-
 async function revealFinish(a) {
   if (!a.reveals.length) return;
   const stage = document.createElement("dialog");

@@ -128,6 +128,46 @@ function move(s, c, n) {
   );
   return x < 1 || x > 16;
 }
+// Keep the public ticket breakdown before reset clears the table. Begin at
+// the camel marker for this leg, not the new starter after settlement.
+function payoutStages(s, receipt) {
+  const order = s.order ?? s.players.map((_, i) => i);
+  const first = order.indexOf(s.first);
+  const seats = order.slice(first).concat(order.slice(0, first));
+  const stages = [];
+  function add(kind, amount, sort = false) {
+    const payments = seats.map((i) => [i, amount(i)]).filter(([, v]) => v);
+    if (sort) payments.sort((a, b) => b[1] - a[1]);
+    if (payments.length || typeof kind === "number")
+      stages.push({ kind, payments });
+  }
+  receipt.order.forEach((c, pos) => {
+    // Credit all earned coins before collecting losses so the floor at zero
+    // gives the same result as settling the leg in one transaction.
+    if (pos === 2) {
+      add("rolls", (i) => receipt.rows[i].rolls);
+      add("bonus", (i) => receipt.rows[i].bonus);
+    }
+    add(
+      c,
+      (i) =>
+        s.players[i].tickets.reduce(
+          (sum, [color, v]) =>
+            color !== c ? sum : sum + (pos === 0 ? v : pos === 1 ? 1 : -1),
+          0,
+        ),
+      pos < 2,
+    );
+  });
+  const balances = receipt.rows.map((r) => r.open + r.tile);
+  for (const stage of stages)
+    for (const payment of stage.payments) {
+      const i = payment[0];
+      payment[1] = Math.max(-balances[i], payment[1]);
+      balances[i] += payment[1];
+    }
+  return stages;
+}
 function settle(s, end) {
   let r = rank(s),
     ps = s.players;
@@ -156,6 +196,7 @@ function settle(s, end) {
     });
     p.open = p.cash;
   });
+  receipt.stages = payoutStages(s, receipt);
   s.log.unshift(
     "Leg " +
       s.leg +
