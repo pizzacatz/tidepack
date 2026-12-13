@@ -605,7 +605,7 @@ async function openRace() {
   layout.classList.add("opening");
   bar.innerHTML = "<b>Starting grid</b><span></span>";
   const banner = document.createElement("div");
-  banner.className = "setupBanner";
+  banner.className = "boardBanner setupBanner";
   banner.innerHTML =
     '<strong>Setting up the game</strong><span role="status"></span><button type="button">Skip setup</button>';
   track.append(banner);
@@ -1328,6 +1328,22 @@ async function payLeg(a) {
   const rate = speed;
   const order = state.order ?? names.map((_, i) => i);
   const bank = $(".track .rolls");
+  const banner = document.createElement("div");
+  banner.className = "boardBanner legBanner";
+  banner.setAttribute("role", "status");
+  banner.innerHTML = `<strong>Leg ${a.leg} is over</strong><span>1st · ${colors[a.order[0]]}</span><span>2nd · ${colors[a.order[1]]}</span>`;
+  $(".track").append(banner);
+  if (rate)
+    banner.animate(
+      [
+        { opacity: 0, transform: "translateY(-20%)" },
+        { opacity: 1, transform: "none" },
+      ],
+      { duration: 210 / rate },
+    );
+  const minimum = new Promise((done) =>
+    setTimeout(done, rate === 2 ? 1100 : 1600),
+  );
   const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms / rate));
   try {
     const jobs = order.map(async (i, idx) => {
@@ -1408,8 +1424,13 @@ async function payLeg(a) {
         balance.textContent = row.total;
       }
     });
-    await Promise.all(jobs);
+    await Promise.all([...jobs, minimum]);
+    if (rate)
+      await banner.animate([{ opacity: 1 }, { opacity: 0 }], {
+        duration: 200 / rate,
+      }).finished;
   } finally {
+    banner.remove();
     state.players.forEach((p, i) => {
       const pile = $("#seat" + i + " .money");
       if (rate) pile.querySelector(".delta")?.remove();
